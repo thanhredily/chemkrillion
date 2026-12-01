@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChemKrillion · Dive into Rare Chemistry</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg-surface: #061826;
+      --bg-mid: #04101c;
+      --bg-abyss: #02070d;
+      --panel: rgba(9, 28, 46, 0.86);
+      --panel-strong: rgba(11, 34, 56, 0.96);
+      --border: rgba(72, 202, 228, 0.24);
+      --accent: #38e4c8;
+      --accent-2: #48cae4;
+      --gold: #ffd166;
+      --danger: #ff5964;
+      --warn: #ff9f1c;
+      --text: #eaf6ff;
+      --muted: #8ab4cc;
+
+      --tier-plankton: #52b788;
+      --tier-tooclever: #4ea8de;
+      --tier-schooler: #4895ef;
+      --tier-rare: #9d4edd;
+      --tier-deepcut: #f72585;
+      --tier-krillion: #ffd166;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #0a2a43 0%, #051626 42%, #020810 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ================= PERIODIC TABLE OCEAN ART BACKDROP ================= */
+    .bg-art {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ocean-rays {
+      position: absolute;
+      inset: -20% -10% auto -10%;
+      height: 70vh;
+      background:
+        radial-gradient(ellipse at 25% 0%, rgba(56, 228, 200, 0.16), transparent 60%),
+        radial-gradient(ellipse at 75% 0%, rgba(72, 202, 228, 0.14), transparent 55%);
+      filter: blur(18px);
+    }
+
+    .ptable-art {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) perspective(900px) rotateX(8deg);
+      width: min(1280px, 96vw);
+      display: grid;
+      grid-template-columns: repeat(18, 1fr);
+      gap: 5px;
+      opacity: 0.17;
+      filter: drop-shadow(0 0 10px rgba(56, 228, 200, 0.15));
+    }
+
+    .pt-cell {
+      aspect-ratio: 1 / 1.08;
+      border: 1px solid rgba(72, 202, 228, 0.45);
+      border-radius: 4px;
+      background: rgba(14, 48, 74, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(7px, 0.78vw, 11px);
+      line-height: 1.05;
+      color: #a9e9f5;
+      transition: opacity 0.6s ease;
+    }
+
+    .pt-cell.glow {
+      background: rgba(56, 228, 200, 0.25);
+      border-color: rgba(255, 209, 102, 0.65);
+      color: #ffd166;
+    }
+
+    .pt-cell .num { font-size: 0.65em; opacity: 0.75; }
+    .pt-cell .sym { font-weight: 800; font-size: 1.15em; }
+
+    .bubbles {
+      position: absolute;
+      inset: 0;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -40px;
+      border-radius: 50%;
+      border: 1px solid rgba(144, 224, 239, 0.35);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.28), rgba(72, 202, 228, 0.04));
+      animation: rise linear infinite;
+    }
+
+    @keyframes rise {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      15% { opacity: 0.55; }
+      85% { opacity: 0.35; }
+      100% { transform: translateY(-110vh) translateX(22px); opacity: 0; }
+    }
+
+    /* ================= LAYOUT & HEADER ================= */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 18px 40px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0f4c75, #1b9aaa);
+      border: 2px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(56, 228, 200, 0.35);
+      position: relative;
+    }
+
+    .brand-badge span.num { font-size: 9px; color: var(--gold); font-weight: 700; line-height: 1; }
+    .brand-badge span.sym { font-size: 17px; font-weight: 900; letter-spacing: -0.5px; color: #fff; line-height: 1.1; }
+
+    .brand-title h1 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #ffffff, #38e4c8, #ffd166);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title p {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= BUTTONS & CONTROLS ================= */
+    button, .btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      font-size: 0.85rem;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(56, 228, 200, 0.14);
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2ec4b6, #0096c7);
+      color: #031521;
+      padding: 12px 22px;
+      font-size: 0.98rem;
+      box-shadow: 0 6px 20px rgba(46, 196, 182, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(56, 228, 200, 0.4);
+    }
+
+    .btn-party {
+      background: linear-gradient(135deg, #ff9f1c, #ff5964);
+      color: #1d0507;
+      padding: 12px 22px;
+      font-size: 0.98rem;
+      box-shadow: 0 6px 20px rgba(255, 89, 100, 0.3);
+    }
+    .btn-party:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(255, 89, 100, 0.45);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #1f1300;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+    }
+
+    .btn-danger {
+      background: rgba(255, 89, 100, 0.2);
+      color: #ff8a93;
+      border: 1px solid rgba(255, 89, 100, 0.45);
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+
+    input, textarea, select {
+      font-family: inherit;
+      background: rgba(3, 14, 24, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 228, 200, 0.16);
+    }
+
+    .screen { display: none; flex: 1; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ================= HOME SCREEN ================= */
+    .hero {
+      text-align: center;
+      margin: 8px auto 26px;
+      max-width: 720px;
+    }
+    .hero-tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 228, 200, 0.14);
+      border: 1px solid rgba(56, 228, 200, 0.35);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .hero h2 {
+      font-size: clamp(1.85rem, 4vw, 2.7rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .mode-card {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .mode-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 228, 200, 0.55);
+    }
+    .mode-card.party:hover {
+      border-color: rgba(255, 159, 28, 0.65);
+    }
+
+    .mode-icon {
+      font-size: 2.3rem;
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(56, 228, 200, 0.12);
+      border: 1px solid rgba(56, 228, 200, 0.3);
+    }
+    .mode-card.party .mode-icon {
+      background: rgba(255, 89, 100, 0.14);
+      border-color: rgba(255, 159, 28, 0.35);
+    }
+
+    .mode-card h3 { font-size: 1.45rem; font-weight: 800; margin-bottom: 6px; }
+    .mode-card p { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+
+    .tier-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .tier-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.28);
+    }
+
+    /* ================= ELEMENT DIVER TILE ================= */
+    .element-tile {
+      width: 82px;
+      height: 88px;
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      border: 2px solid var(--accent);
+      background: linear-gradient(155deg, rgba(16, 65, 98, 0.96), rgba(7, 25, 42, 0.98));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 228, 200, 0.25);
+      user-select: none;
+      position: relative;
+    }
+    .element-tile .el-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .element-tile .el-sym {
+      font-size: 1.75rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+    }
+    .element-tile .el-name {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* ================= SOLO DIVE SCREEN ================= */
+    .dive-layout {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 18px;
+      align-items: stretch;
+      flex: 1;
+    }
+    @media (max-width: 820px) {
+      .dive-layout { grid-template-columns: 1fr; }
+    }
+
+    .dive-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .dive-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timer-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-badge {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.4rem;
+      font-weight: 900;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: rgba(56, 228, 200, 0.14);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .timer-badge.urgent {
+      background: rgba(255, 89, 100, 0.2);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .prompt-box {
+      padding: 26px 20px;
+      border-radius: 16px;
+      background: rgba(4, 17, 30, 0.72);
+      border: 1px solid rgba(72, 202, 228, 0.25);
+      text-align: center;
+    }
+
+    .prompt-kicker {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .prompt-text {
+      font-size: clamp(1.35rem, 2.8vw, 2rem);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .answer-form {
+      display: flex;
+      gap: 10px;
+    }
+    .answer-form input {
+      flex: 1;
+      font-size: 1.1rem;
+      padding: 14px 16px;
+    }
+
+    .feedback-bar {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .shake {
+      animation: shake 0.35s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    /* Ocean Depth Trench Gauge */
+    .trench-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trench-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .trench-track {
+      position: relative;
+      flex: 1;
+      min-height: 380px;
+      border-radius: 14px;
+      border: 1px solid rgba(72, 202, 228, 0.3);
+      background: linear-gradient(180deg,
+        rgba(72, 202, 228, 0.20) 0%,
+        rgba(22, 105, 122, 0.32) 20%,
+        rgba(13, 59, 102, 0.55) 50%,
+        rgba(10, 25, 65, 0.80) 78%,
+        rgba(3, 7, 18, 0.96) 100%);
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .depth-marker {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.16);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
+      display: flex;
+      justify-content: space-between;
+      padding-top: 2px;
+      pointer-events: none;
+    }
+
+    .sinking-element-wrap {
+      position: absolute;
+      left: 50%;
+      top: 4%;
+      transform: translateX(-50%);
+      transition: top 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sinking-element-wrap .element-tile {
+      width: 68px;
+      height: 74px;
+    }
+    .sinking-element-wrap .element-tile .el-sym { font-size: 1.45rem; }
+
+    .element-wake {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56,228,200,0.7), transparent);
+      margin-bottom: -4px;
+      opacity: 0;
+    }
+    .sinking-element-wrap.dropping .element-wake {
+      opacity: 1;
+      animation: wakePulse 0.4s infinite alternate;
+    }
+    @keyframes wakePulse {
+      from { transform: scale(0.8); opacity: 0.4; }
+      to { transform: scale(1.5); opacity: 0.9; }
+    }
+
+    /* ================= POST-DIVE CATCH SUMMARY ================= */
+    .catch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .catch-item {
+      background: rgba(4, 16, 28, 0.72);
+      border: 1px solid rgba(72, 202, 228, 0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .catch-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .catch-gems {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .gem-chip {
+      font-size: 0.76rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .gem-chip.best {
+      background: rgba(255, 209, 102, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+    }
+
+    /* ================= EXPLODING LABORATORY (PUFFER PARTY) ================= */
+    .party-lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .invite-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(3, 12, 22, 0.85);
+      border: 1px dashed var(--accent);
+      padding: 10px 12px;
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+    .invite-box code {
+      font-size: 0.85rem;
+      color: var(--accent);
+      word-break: break-all;
+      flex: 1;
+    }
+
+    .lab-arena {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      height: 440px;
+      margin: 10px auto;
+      border-radius: 24px;
+      background: radial-gradient(circle at center, rgba(20, 62, 92, 0.52) 0%, rgba(5, 18, 30, 0.85) 70%);
+      border: 1px solid rgba(72, 202, 228, 0.28);
+      overflow: hidden;
+    }
+    @media (max-width: 600px) {
+      .lab-arena { height: 390px; }
+    }
+
+    .arena-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 66%;
+      height: 68%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px dashed rgba(72, 202, 228, 0.25);
+      pointer-events: none;
+    }
+
+    .clockwise-arrow {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.72rem;
+      color: rgba(138, 180, 204, 0.65);
+      pointer-events: none;
+      margin-top: 74px;
+    }
+
+    .center-flask-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 2;
+      width: 190px;
+    }
+
+    .flask-bomber {
+      font-size: 3.7rem;
+      display: inline-block;
+      transition: transform 0.2s ease, filter 0.2s ease;
+      filter: drop-shadow(0 0 14px rgba(56, 228, 200, 0.5));
+    }
+    .flask-bomber.warning {
+      filter: drop-shadow(0 0 22px rgba(255, 159, 28, 0.9));
+      animation: wobble 0.35s infinite alternate;
+    }
+    .flask-bomber.critical {
+      filter: drop-shadow(0 0 28px rgba(255, 50, 70, 1));
+      animation: wobbleFast 0.14s infinite alternate;
+    }
+    .flask-bomber.exploded {
+      transform: scale(1.9);
+      filter: drop-shadow(0 0 36px #ff5964);
+    }
+
+    @keyframes wobble {
+      from { transform: rotate(-6deg) scale(1); }
+      to { transform: rotate(6deg) scale(1.08); }
+    }
+    @keyframes wobbleFast {
+      from { transform: rotate(-11deg) scale(1.06); }
+      to { transform: rotate(11deg) scale(1.18); }
+    }
+
+    .seat-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 118px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(7, 25, 42, 0.92);
+      border: 2px solid rgba(72, 202, 228, 0.28);
+      text-align: center;
+      transition: all 0.25s ease;
+      z-index: 3;
+    }
+    .seat-node.active-turn {
+      border-color: var(--warn);
+      box-shadow: 0 0 22px rgba(255, 159, 28, 0.65);
+      transform: translate(-50%, -50%) scale(1.08);
+      background: rgba(45, 28, 12, 0.92);
+    }
+    .seat-node.eliminated {
+      opacity: 0.38;
+      filter: grayscale(0.8);
+      border-style: dashed;
+    }
+    .seat-node .seat-name {
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seat-node .seat-lives {
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+    .seat-node .seat-last {
+      font-size: 0.68rem;
+      color: var(--accent);
+      margin-top: 2px;
+      min-height: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .used-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+    .used-chip {
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(56, 228, 200, 0.14);
+      border: 1px solid rgba(56, 228, 200, 0.3);
+      color: var(--text);
+    }
+
+    /* ================= DEVELOPER QUESTION EDITOR MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 16, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: min(920px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .dev-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+    @media (max-width: 780px) {
+      .dev-grid { grid-template-columns: 1fr; }
+    }
+
+    .q-list {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .q-item-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .q-item-btn.selected {
+      background: rgba(56, 228, 200, 0.16);
+      border-color: var(--accent);
+    }
+
+    .tier-edit-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .tier-edit-row label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+    }
+    .tier-edit-row textarea {
+      min-height: 52px;
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0d2b45;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PERIODIC TABLE + ABYSSAL OCEAN BACKGROUND ART -->
+  <div class="bg-art" aria-hidden="true">
+    <div class="ocean-rays"></div>
+    <div class="ptable-art" id="ptableBg"></div>
+    <div class="bubbles" id="bubblesBg"></div>
+  </div>
+
+  <div class="app-shell">
+    <header>
+      <div class="brand" onclick="goHome()">
+        <div class="brand-badge">
+          <span class="num">36</span>
+          <span class="sym">Kr</span>
+        </div>
+        <div class="brand-title">
+          <h1>ChemKrillion</h1>
+          <p>Obscure Chemistry sinks you deeper · Pass the unstable flask</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-ghost" onclick="goHome()">🏠 Home</button>
+        <button class="btn-ghost" id="soundToggleBtn" onclick="toggleSound()">🔊 Sound: On</button>
+        <button class="btn-ghost" onclick="openDevModal()">⚙️ Dev Editor</button>
+      </div>
+    </header>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <div class="hero-tag">Periodic Abyss · Open-Ended Chemistry Trivia</div>
+        <h2>Think past the obvious element.</h2>
+        <p>
+          In <strong>ChemKrillion</strong>, right isn't enough—you want the <em>rarest</em> correct answer.
+          Your random Periodic Element icon sinks deeper into the ocean trench the more obscure your chemistry knowledge is.
+        </p>
+        <div class="tier-legend">
+          <span class="tier-pill" style="color:var(--tier-plankton)">Plankton · 100m</span>
+          <span class="tier-pill" style="color:var(--tier-tooclever)">Too Clever · 150m</span>
+          <span class="tier-pill" style="color:var(--tier-schooler)">Schooler · 300m</span>
+          <span class="tier-pill" style="color:var(--tier-rare)">Rare · 600m</span>
+          <span class="tier-pill" style="color:var(--tier-deepcut)">Deep Cut · 850m</span>
+          <span class="tier-pill" style="color:var(--tier-krillion)">One in a ChemKrillion · 1,000m</span>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <!-- OPTION 1: SOLO DIVE -->
+        <div class="card mode-card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+              <div class="mode-icon">🤿</div>
+              <div id="homeElementPreview"></div>
+            </div>
+            <h3 style="margin-top:12px;">Solo Dive</h3>
+            <p>
+              7 open-ended Chemistry prompts · 25 seconds each. Type any valid answer before time expires.
+              Common answers keep you near the surface; obscure deep cuts plunge your random element down to <strong>7,000m</strong>!
+            </p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn-primary" style="flex:1" onclick="startSoloDive('daily')">📅 Daily Dive</button>
+              <button class="btn-ghost" style="flex:1" onclick="startSoloDive('unlimited')">∞ Unlimited Dive</button>
+            </div>
+            <button class="btn-ghost" style="font-size:0.78rem; padding:6px 10px;" onclick="rerollHomeElement()">🎲 Reroll Random Element Diver</button>
+          </div>
+        </div>
+
+        <!-- OPTION 2: EXPLODING LABORATORY (PUFFER PARTY) -->
+        <div class="card mode-card party">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="mode-icon">⚗️💥</div>
+              <span class="tier-pill" style="color:var(--warn); border-color:rgba(255,159,28,0.45);">Puffer Party Mode</span>
+            </div>
+            <h3 style="margin-top:12px;">Exploding Laboratory</h3>
+            <p>
+              Multiplayer hot-potato! Invite friends with a shareable room link and take turns in a
+              <strong>clockwise rotation</strong> naming valid chemistry answers to pass the ticking flask before it detonates!
+            </p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-party" style="flex:1" onclick="openPartyLobby()">💥 Open Lab Lobby</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:16px 20px;">
+        <div>
+          <strong style="color:var(--accent);">Lab Stats & Bank:</strong>
+          <span id="homeStatsText" style="color:var(--muted); font-size:0.9rem; margin-left:6px;"></span>
+        </div>
+        <button class="btn-ghost" onclick="openDevModal()">🧪 Customize / Add Questions</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: SOLO DIVE ==================== -->
+    <section id="screen-solo" class="screen">
+      <div class="dive-layout">
+        <div class="card dive-main">
+          <div>
+            <div class="dive-topbar">
+              <div>
+                <span class="tier-pill" id="soloModeBadge" style="color:var(--accent);">Daily Dive</span>
+                <span style="margin-left:8px; font-weight:800; color:var(--muted);" id="soloProgressText">Prompt 1 / 7</span>
+              </div>
+              <div class="timer-ring-wrap">
+                <div class="timer-badge" id="soloTimer">25s</div>
+              </div>
+            </div>
+
+            <div class="prompt-box" style="margin-top:16px;">
+              <div class="prompt-kicker">Chemistry Prompt</div>
+              <div class="prompt-text" id="soloPromptText">Loading prompt...</div>
+            </div>
+          </div>
+
+          <div>
+            <form class="answer-form" id="soloForm" onsubmit="submitSoloAnswer(event)">
+              <input id="soloInput" type="text" placeholder="Type a rare chemistry answer..." autocomplete="off" />
+              <button type="submit" class="btn-primary" id="soloSubmitBtn">Dive ⬇️</button>
+            </form>
+
+            <div class="feedback-bar" id="soloFeedback"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <span style="font-size:0.82rem; color:var(--muted);" id="soloHintText">
+                Tip: Element symbols & common synonyms are automatically recognized.
+              </span>
+              <button class="btn-ghost" id="soloNextBtn" style="display:none;" onclick="advanceSoloPrompt()">Next Prompt →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEPTH TRENCH PANEL -->
+        <div class="card trench-panel">
+          <div class="trench-header">
+            <div>
+              <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; font-weight:700;">Total Depth</div>
+              <div style="font-size:1.55rem; font-weight:900; color:var(--accent);" id="soloTotalDepth">0 m</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; font-weight:700;">Score</div>
+              <div style="font-size:1.25rem; font-weight:800; color:var(--gold);" id="soloTotalScore">0 pts</div>
+            </div>
+          </div>
+
+          <div class="trench-track" id="trenchTrack">
+            <div class="depth-marker" style="top:4%;"><span>Surface</span><span>0m</span></div>
+            <div class="depth-marker" style="top:16%; color:var(--tier-plankton);"><span>Plankton</span><span>100m</span></div>
+            <div class="depth-marker" style="top:28%; color:var(--tier-tooclever);"><span>Too Clever</span><span>150m</span></div>
+            <div class="depth-marker" style="top:43%; color:var(--tier-schooler);"><span>Schooler</span><span>300m</span></div>
+            <div class="depth-marker" style="top:60%; color:var(--tier-rare);"><span>Rare</span><span>600m</span></div>
+            <div class="depth-marker" style="top:76%; color:var(--tier-deepcut);"><span>Deep Cut</span><span>850m</span></div>
+            <div class="depth-marker" style="top:89%; color:var(--tier-krillion);"><span>One in a ChemKrillion</span><span>1000m</span></div>
+
+            <div class="sinking-element-wrap" id="sinkingElementWrap">
+              <div class="element-wake"></div>
+              <div id="activeDiverTile"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: SOLO SUMMARY (THE CATCH) ==================== -->
+    <section id="screen-summary" class="screen">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div id="summaryDiverTile"></div>
+            <div>
+              <div class="hero-tag" style="margin-bottom:6px;">Dive Complete · The Lab Catch</div>
+              <h2 id="summaryHeadline" style="font-size:2rem; font-weight:900;">0 m reached!</h2>
+              <p id="summarySub" style="color:var(--muted);"></p>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-gold" onclick="shareSoloResults()">📋 Share Result</button>
+            <button class="btn-primary" onclick="startSoloDive('unlimited')">Dive Again ∞</button>
+            <button class="btn-ghost" onclick="goHome()">Home</button>
+          </div>
+        </div>
+
+        <div class="catch-list" id="catchList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: EXPLODING LABORATORY (PUFFER PARTY) ==================== -->
+    <section id="screen-party" class="screen">
+      <!-- LOBBY VIEW -->
+      <div id="partyLobbyView" class="party-lobby-grid">
+        <div class="card">
+          <h3>⚗️ Exploding Laboratory</h3>
+          <p style="color:var(--muted); font-size:0.9rem; margin:8px 0 16px;">
+            Host a live clockwise reaction table and send the link to friends, or join a friend's room!
+          </p>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <label style="font-size:0.8rem; color:var(--muted); font-weight:700;">Your Chemist Name</label>
+              <input id="partyPlayerName" type="text" maxlength="16" placeholder="e.g. Curie_99" style="width:100%; margin-top:4px;" />
+            </div>
+
+            <div id="partyCreateJoinControls" style="display:flex; flex-direction:column; gap:12px;">
+              <button class="btn-party" onclick="hostPartyRoom()">🔥 Create Lab Room (Host)</button>
+              <div style="text-align:center; color:var(--muted); font-size:0.8rem;">— OR JOIN VIA CODE / LINK —</div>
+              <div style="display:flex; gap:8px;">
+                <input id="joinCodeInput" type="text" placeholder="Room Code (e.g. LAB-4821)" style="flex:1;" />
+                <button class="btn-primary" onclick="joinPartyRoom()">Join</button>
+              </div>
+            </div>
+
+            <div id="partyConnectionStatus" style="font-size:0.86rem; color:var(--accent); font-weight:700;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3>🧪 Lab Circle & Invite Link</h3>
+            <span class="tier-pill" id="lobbyRoomBadge" style="color:var(--gold);">Not in room</span>
+          </div>
+
+          <div id="inviteArea" style="display:none; margin-top:12px;">
+            <label style="font-size:0.78rem; color:var(--muted); font-weight:700;">Share this link so friends join your clockwise turn order:</label>
+            <div class="invite-box" style="margin-top:6px;">
+              <code id="inviteLinkText"></code>
+              <button class="btn-primary" style="padding:7px 12px; font-size:0.8rem;" onclick="copyInviteLink()">Copy Link</button>
+            </div>
+          </div>
+
+          <div id="lobbySettingsArea" style="display:none; margin-top:14px; display:none;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:120px;">
+                <label style="font-size:0.76rem; color:var(--muted);">Flask Lives</label>
+                <select id="partyLivesSelect" style="width:100%; margin-top:4px; padding:8px;">
+                  <option value="2">2 Lives (Quick)</option>
+                  <option value="3" selected>3 Lives (Classic)</option>
+                  <option value="4">4 Lives (Long)</option>
+                </select>
+              </div>
+              <div style="flex:1; min-width:120px;">
+                <label style="font-size:0.76rem; color:var(--muted);">Fuse Speed</label>
+                <select id="partyFuseSelect" style="width:100%; margin-top:4px; padding:8px;">
+                  <option value="fast">Fast (8–18s)</option>
+                  <option value="normal" selected>Normal (12–28s)</option>
+                  <option value="tense">Long (16–34s)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <div style="font-size:0.82rem; font-weight:700; color:var(--muted); margin-bottom:8px;">
+              Players in Clockwise Order (<span id="lobbyPlayerCount">0</span>/8):
+            </div>
+            <div id="lobbyPlayerList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+
+          <div id="hostLobbyActions" style="display:none; margin-top:16px; gap:10px; flex-wrap:wrap;">
+            <button class="btn-ghost" onclick="addAiBot()">🤖 + Add AI Labmate</button>
+            <button class="btn-party" style="flex:1;" onclick="startPartyMatch()">🚀 Start Reaction!</button>
+          </div>
+          <div id="guestLobbyNotice" style="display:none; margin-top:16px; color:var(--muted); font-size:0.88rem;">
+            Waiting for the Lab Host to start the game...
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE PARTY GAMEPLAY VIEW -->
+      <div id="partyGameView" style="display:none;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+            <div>
+              <span class="tier-pill" style="color:var(--warn);">Exploding Laboratory · Clockwise Rotation ↻</span>
+              <span id="partyTurnStatus" style="margin-left:10px; font-weight:800;"></span>
+            </div>
+            <button class="btn-danger" onclick="leavePartyRoom()">Leave Lab</button>
+          </div>
+
+          <div class="prompt-box" style="padding:16px;">
+            <div class="prompt-kicker">Name something that fits (no repeats!):</div>
+            <div class="prompt-text" id="partyPromptText" style="font-size:clamp(1.2rem,2.4vw,1.7rem);">...</div>
+            <div class="used-chips" id="partyUsedChips"></div>
+          </div>
+
+          <!-- CLOCKWISE CIRCULAR LAB ARENA -->
+          <div class="lab-arena" id="labArena">
+            <div class="arena-ring"></div>
+            <div class="clockwise-arrow">↻ Clockwise Turn Order ↻</div>
+            <div class="center-flask-wrap">
+              <div class="flask-bomber" id="centerFlask">⚗️</div>
+              <div id="flaskStatusLabel" style="font-size:0.85rem; font-weight:800; color:var(--warn); margin-top:4px;">
+                Reaction bubbling...
+              </div>
+            </div>
+          </div>
+
+          <!-- TURN INPUT -->
+          <form class="answer-form" id="partyForm" onsubmit="submitPartyAnswer(event)" style="margin-top:8px;">
+            <input id="partyInput" type="text" placeholder="Wait for your turn..." autocomplete="off" disabled />
+            <button type="submit" class="btn-party" id="partySubmitBtn" disabled>Pass Flask ↻</button>
+          </form>
+          <div class="feedback-bar" id="partyFeedback"></div>
+
+          <!-- WINNER BANNER -->
+          <div id="partyWinnerBanner" style="display:none; text-align:center; margin-top:14px; padding:18px; border-radius:14px; background:rgba(255,209,102,0.12); border:1px solid var(--gold);">
+            <h2 id="partyWinnerText" style="color:var(--gold); font-size:1.7rem;">🏆 Winner!</h2>
+            <div style="margin-top:12px; display:flex; gap:10px; justify-content:center;">
+              <button class="btn-party" id="partyRematchBtn" onclick="startPartyMatch()">Play Again</button>
+              <button class="btn-ghost" onclick="backToLobby()">Back to Lobby</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== DEVELOPER QUESTION EDITOR MODAL ==================== -->
+  <div class="modal-backdrop" id="devModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:1.4rem; font-weight:900;">⚙️ Developer Question Bank Editor</h2>
+          <p style="font-size:0.84rem; color:var(--muted);">
+            Add new Chemistry prompts, edit answer rarity tiers, or import/export your custom JSON question set.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-ghost" onclick="exportBankJson()">⬇ Export JSON</button>
+          <button class="btn-ghost" onclick="triggerImportJson()">⬆ Import JSON</button>
+          <input type="file" id="importJsonFile" accept=".json" style="display:none;" onchange="handleImportJson(event)" />
+          <button class="btn-danger" onclick="resetQuestionBank()">↺ Reset Default</button>
+          <button class="btn-primary" style="padding:8px 14px;" onclick="closeDevModal()">Done</button>
+        </div>
+      </div>
+
+      <div class="dev-grid">
+        <!-- LEFT: PROMPT LIST -->
+        <div>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input id="devSearchInput" type="text" placeholder="Search questions..." style="flex:1; padding:8px 10px; font-size:0.84rem;" oninput="renderDevList()" />
+            <button class="btn-primary" style="padding:8px 12px; font-size:0.84rem;" onclick="createNewDevPrompt()">+ New</button>
+          </div>
+          <div class="q-list" id="devPromptList"></div>
+        </div>
+
+        <!-- RIGHT: EDITOR FORM -->
+        <div id="devEditorForm" class="card" style="padding:16px; background:rgba(4,15,26,0.75);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong id="devFormTitle" style="color:var(--accent);">Edit Prompt</strong>
+            <button class="btn-danger" id="devDeleteBtn" onclick="deleteSelectedDevPrompt()">🗑 Delete</button>
+          </div>
+
+          <div class="tier-edit-row">
+            <label>Prompt Question Text</label>
+            <input id="editPromptText" type="text" placeholder="e.g. Name a transition metal" />
+          </div>
+
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-plankton);">Plankton (10 pts · 100m) <span>comma-separated</span></label>
+            <textarea id="editTierPlankton" placeholder="Iron, Copper, Gold"></textarea>
+          </div>
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-tooclever);">Too Clever (15 pts · 150m) <span>comma-separated</span></label>
+            <textarea id="editTierTooClever" placeholder="Titanium, Zinc, Nickel"></textarea>
+          </div>
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-schooler);">Schooler (30 pts · 300m) <span>comma-separated</span></label>
+            <textarea id="editTierSchooler" placeholder="Chromium, Cobalt, Tungsten"></textarea>
+          </div>
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-rare);">Rare (60 pts · 600m) <span>comma-separated</span></label>
+            <textarea id="editTierRare" placeholder="Vanadium, Molybdenum, Osmium"></textarea>
+          </div>
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-deepcut);">Deep Cut (85 pts · 850m) <span>comma-separated</span></label>
+            <textarea id="editTierDeepCut" placeholder="Ruthenium, Niobium, Technetium"></textarea>
+          </div>
+          <div class="tier-edit-row">
+            <label style="color:var(--tier-krillion);">One in a ChemKrillion (100 pts · 1,000m) <span>comma-separated</span></label>
+            <textarea id="editTierKrillion" placeholder="Bohrium, Hassium, Seaborgium"></textarea>
+          </div>
+
+          <div class="tier-edit-row">
+            <label style="color:var(--muted);">Extra Aliases (optional, format: <code>alias=canonical, Fe=Iron</code>)</label>
+            <input id="editAliases" type="text" placeholder="e.g. HCl=Hydrochloric acid, Fe=Iron" />
+          </div>
+
+          <button class="btn-primary" style="width:100%; margin-top:6px;" onclick="saveDevPrompt()">💾 Save Question Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. PERIODIC TABLE DATA (ALL 118 ELEMENTS FOR ART BACKDROP & RANDOM DIVER)
+    // =========================================================================
+    const ELEMENTS = [
+      [1,"H","Hydrogen",1,1],[2,"He","Helium",1,18],
+      [3,"Li","Lithium",2,1],[4,"Be","Beryllium",2,2],[5,"B","Boron",2,13],[6,"C","Carbon",2,14],[7,"N","Nitrogen",2,15],[8,"O","Oxygen",2,16],[9,"F","Fluorine",2,17],[10,"Ne","Neon",2,18],
+      [11,"Na","Sodium",3,1],[12,"Mg","Magnesium",3,2],[13,"Al","Aluminum",3,13],[14,"Si","Silicon",3,14],[15,"P","Phosphorus",3,15],[16,"S","Sulfur",3,16],[17,"Cl","Chlorine",3,17],[18,"Ar","Argon",3,18],
+      [19,"K","Potassium",4,1],[20,"Ca","Calcium",4,2],[21,"Sc","Scandium",4,3],[22,"Ti","Titanium",4,4],[23,"V","Vanadium",4,5],[24,"Cr","Chromium",4,6],[25,"Mn","Manganese",4,7],[26,"Fe","Iron",4,8],[27,"Co","Cobalt",4,9],[28,"Ni","Nickel",4,10],[29,"Cu","Copper",4,11],[30,"Zn","Zinc",4,12],[31,"Ga","Gallium",4,13],[32,"Ge","Germanium",4,14],[33,"As","Arsenic",4,15],[34,"Se","Selenium",4,16],[35,"Br","Bromine",4,17],[36,"Kr","Krypton",4,18],
+      [37,"Rb","Rubidium",5,1],[38,"Sr","Strontium",5,2],[39,"Y","Yttrium",5,3],[40,"Zr","Zirconium",5,4],[41,"Nb","Niobium",5,5],[42,"Mo","Molybdenum",5,6],[43,"Tc","Technetium",5,7],[44,"Ru","Ruthenium",5,8],[45,"Rh","Rhodium",5,9],[46,"Pd","Palladium",5,10],[47,"Ag","Silver",5,11],[48,"Cd","Cadmium",5,12],[49,"In","Indium",5,13],[50,"Sn","Tin",5,14],[51,"Sb","Antimony",5,15],[52,"Te","Tellurium",5,16],[53,"I","Iodine",5,17],[54,"Xe","Xenon",5,18],
+      [55,"Cs","Cesium",6,1],[56,"Ba","Barium",6,2],[57,"La","Lanthanum",9,4],[58,"Ce","Cerium",9,5],[59,"Pr","Praseodymium",9,6],[60,"Nd","Neodymium",9,7],[61,"Pm","Promethium",9,8],[62,"Sm","Samarium",9,9],[63,"Eu","Europium",9,10],[64,"Gd","Gadolinium",9,11],[65,"Tb","Terbium",9,12],[66,"Dy","Dysprosium",9,13],[67,"Ho","Holmium",9,14],[68,"Er","Erbium",9,15],[69,"Tm","Thulium",9,16],[70,"Yb","Ytterbium",9,17],[71,"Lu","Lutetium",9,18],[72,"Hf","Hafnium",6,4],[73,"Ta","Tantalum",6,5],[74,"W","Tungsten",6,6],[75,"Re","Rhenium",6,7],[76,"Os","Osmium",6,8],[77,"Ir","Iridium",6,9],[78,"Pt","Platinum",6,10],[79,"Au","Gold",6,11],[80,"Hg","Mercury",6,12],[81,"Tl","Thallium",6,13],[82,"Pb","Lead",6,14],[83,"Bi","Bismuth",6,15],[84,"Po","Polonium",6,16],[85,"At","Astatine",6,17],[86,"Rn","Radon",6,18],
+      [87,"Fr","Francium",7,1],[88,"Ra","Radium",7,2],[89,"Ac","Actinium",10,4],[90,"Th","Thorium",10,5],[91,"Pa","Protactinium",10,6],[92,"U","Uranium",10,7],[93,"Np","Neptunium",10,8],[94,"Pu","Plutonium",10,9],[95,"Am","Americium",10,10],[96,"Cm","Curium",10,11],[97,"Bk","Berkelium",10,12],[98,"Cf","Californium",10,13],[99,"Es","Einsteinium",10,14],[100,"Fm","Fermium",10,15],[101,"Md","Mendelevium",10,16],[102,"No","Nobelium",10,17],[103,"Lr","Lawrencium",10,18],[104,"Rf","Rutherfordium",7,4],[105,"Db","Dubnium",7,5],[106,"Sg","Seaborgium",7,6],[107,"Bh","Bohrium",7,7],[108,"Hs","Hassium",7,8],[109,"Mt","Meitnerium",7,9],[110,"Ds","Darmstadtium",7,10],[111,"Rg","Roentgenium",7,11],[112,"Cn","Copernicium",7,12],[113,"Nh","Nihonium",7,13],[114,"Fl","Flerovium",7,14],[115,"Mc","Moscovium",7,15],[116,"Lv","Livermorium",7,16],[117,"Ts","Tennessine",7,17],[118,"Og","Oganesson",7,18]
+    ];
+
+    const TIERS = [
+      { key: "plankton",   label: "Plankton",               points: 10,  depth: 100,  color: "var(--tier-plankton)",  topPct: 16, emoji: "🟢" },
+      { key: "tooclever",  label: "Too Clever",             points: 15,  depth: 150,  color: "var(--tier-tooclever)", topPct: 28, emoji: "🔵" },
+      { key: "schooler",   label: "Schooler",               points: 30,  depth: 300,  color: "var(--tier-schooler)",  topPct: 43, emoji: "🔷" },
+      { key: "rare",       label: "Rare",                   points: 60,  depth: 600,  color: "var(--tier-rare)",      topPct: 60, emoji: "🟣" },
+      { key: "deepcut",    label: "Deep Cut",               points: 85,  depth: 850,  color: "var(--tier-deepcut)",   topPct: 76, emoji: "🩷" },
+      { key: "krillion",   label: "One in a ChemKrillion",  points: 100, depth: 1000, color: "var(--tier-krillion)",  topPct: 88, emoji: "🟡" }
+    ];
+
+    // Global chemical aliases & common UK/US spelling normalizations
+    const GLOBAL_ALIASES = {
+      "aluminium": "Aluminum",
+      "caesium": "Cesium",
+      "sulphur": "Sulfur",
+      "sulphuric acid": "Sulfuric acid",
+      "sulphurous acid": "Sulfurous acid",
+      "hcl": "Hydrochloric acid",
+      "h2so4": "Sulfuric acid",
+      "hno3": "Nitric acid",
+      "hbr": "Hydrobromic acid",
+      "hi": "Hydroiodic acid",
+      "hclo4": "Perchloric acid",
+      "ch3cooh": "Acetic acid",
+      "hf": "Hydrofluoric acid",
+      "h3po4": "Phosphoric acid",
+      "naoh": "Sodium hydroxide",
+      "koh": "Potassium hydroxide",
+      "lioh": "Lithium hydroxide",
+      "ca(oh)2": "Calcium hydroxide",
+      "ba(oh)2": "Barium hydroxide",
+      "co2": "Carbon dioxide",
+      "ch4": "Methane",
+      "n2o": "Nitrous oxide",
+      "o3": "Ozone",
+      "sf6": "Sulfur hexafluoride",
+      "h2o": "Water vapor",
+      "dcm": "Dichloromethane",
+      "thf": "Tetrahydrofuran",
+      "dmso": "Dimethyl sulfoxide",
+      "dmf": "Dimethylformamide",
+      "lda": "Lithium diisopropylamide",
+      "nmr": "NMR",
+      "ms": "Mass spectrometry",
+      "ir": "Infrared spectroscopy",
+      "gc": "Gas chromatography",
+      "hplc": "HPLC",
+      "uv-vis": "UV-Vis spectroscopy",
+      "erlenmeyer": "Erlenmeyer flask",
+      "sep funnel": "Separatory funnel",
+      "bunsen": "Bunsen burner",
+      "buckminsterfullerene": "Buckminsterfullerene",
+      "buckyball": "Buckminsterfullerene",
+      "cnt": "Carbon nanotube",
+      "ptfe": "Teflon",
+      "polytetrafluoroethylene": "Teflon",
+      "polyvinyl chloride": "PVC",
+      "pvc": "PVC",
+      "pet": "PET",
+      "abs": "Acrylonitrile butadiene styrene",
+      "hydrochloric": "Hydrochloric acid",
+      "sulfuric": "Sulfuric acid",
+      "nitric": "Nitric acid",
+      "acetic": "Acetic acid",
+      "citric": "Citric acid",
+      "phosphoric": "Phosphoric acid"
+    };
+    // Add all 118 element symbols as aliases -> element names
+    ELEMENTS.forEach(([, sym, name]) => {
+      GLOBAL_ALIASES[sym.toLowerCase()] = name;
+    });
+
+    // =========================================================================
+    // 2. CURATED CHEMISTRY QUESTION BANK (30+ PROMPTS)
+    // =========================================================================
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "q1",
+        q: "Name a noble gas",
+        tiers: {
+          plankton: ["Helium", "Neon"],
+          tooclever: ["Argon"],
+          schooler: ["Krypton"],
+          rare: ["Xenon"],
+          deepcut: ["Radon"],
+          krillion: ["Oganesson"]
+        }
+      },
+      {
+        id: "q2",
+        q: "Name a transition metal",
+        tiers: {
+          plankton: ["Iron", "Copper", "Gold", "Silver"],
+          tooclever: ["Titanium", "Zinc", "Nickel", "Mercury"],
+          schooler: ["Chromium", "Cobalt", "Platinum", "Manganese", "Tungsten"],
+          rare: ["Vanadium", "Molybdenum", "Palladium", "Zirconium", "Scandium", "Cadmium", "Osmium", "Iridium"],
+          deepcut: ["Rhodium", "Ruthenium", "Niobium", "Tantalum", "Hafnium", "Rhenium", "Yttrium", "Technetium"],
+          krillion: ["Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium", "Copernicium", "Rutherfordium", "Dubnium", "Seaborgium"]
+        }
+      },
+      {
+        id: "q3",
+        q: "Name an alkali metal",
+        tiers: {
+          plankton: ["Sodium", "Lithium"],
+          tooclever: ["Potassium"],
+          schooler: ["Rubidium"],
+          rare: ["Cesium"],
+          deepcut: ["Francium"],
+          krillion: ["Francium-223"]
+        }
+      },
+      {
+        id: "q4",
+        q: "Name a halogen",
+        tiers: {
+          plankton: ["Chlorine", "Fluorine"],
+          tooclever: ["Bromine"],
+          schooler: ["Iodine"],
+          rare: ["Astatine"],
+          deepcut: ["Tennessine"],
+          krillion: ["Astatine-210"]
+        }
+      },
+      {
+        id: "q5",
+        q: "Name a strong acid",
+        tiers: {
+          plankton: ["Hydrochloric acid", "Sulfuric acid", "Nitric acid"],
+          tooclever: ["Hydrobromic acid"],
+          schooler: ["Hydroiodic acid", "Perchloric acid"],
+          rare: ["Chloric acid"],
+          deepcut: ["Triflic acid", "Fluoroantimonic acid"],
+          krillion: ["Magic acid", "Carborane acid", "Fluorosulfuric acid"]
+        },
+        aliases: { "trifluoromethanesulfonic acid": "Triflic acid" }
+      },
+      {
+        id: "q6",
+        q: "Name a weak acid",
+        tiers: {
+          plankton: ["Acetic acid", "Citric acid"],
+          tooclever: ["Carbonic acid", "Vinegar"],
+          schooler: ["Formic acid", "Hydrofluoric acid", "Phosphoric acid", "Lactic acid", "Ascorbic acid"],
+          rare: ["Oxalic acid", "Tartaric acid", "Malic acid", "Benzoic acid", "Boric acid", "Nitrous acid"],
+          deepcut: ["Salicylic acid", "Propionic acid", "Butyric acid", "Hydrocyanic acid", "Sulfurous acid", "Hypochlorous acid"],
+          krillion: ["Barbituric acid", "Maleic acid", "Fumaric acid", "Succinic acid", "Phthalic acid", "Mandelic acid", "Squaric acid"]
+        },
+        aliases: { "ethanoic acid": "Acetic acid", "methanoic acid": "Formic acid", "vitamin c": "Ascorbic acid" }
+      },
+      {
+        id: "q7",
+        q: "Name a strong base",
+        tiers: {
+          plankton: ["Sodium hydroxide", "Potassium hydroxide"],
+          tooclever: ["Lye", "Caustic soda"],
+          schooler: ["Calcium hydroxide", "Lithium hydroxide", "Barium hydroxide"],
+          rare: ["Strontium hydroxide", "Rubidium hydroxide", "Cesium hydroxide"],
+          deepcut: ["Sodium hydride", "Sodium amide", "Butyllithium", "Potassium tert-butoxide"],
+          krillion: ["Lithium diisopropylamide", "Schwesinger base", "Verkade base", "Sodium bis(trimethylsilyl)amide"]
+        },
+        aliases: { "nah": "Sodium hydride", "nanH2": "Sodium amide", "buli": "Butyllithium" }
+      },
+      {
+        id: "q8",
+        q: "Name a piece of chemistry laboratory glassware",
+        tiers: {
+          plankton: ["Beaker", "Test tube", "Erlenmeyer flask"],
+          tooclever: ["Flask", "Graduated cylinder", "Pipette"],
+          schooler: ["Burette", "Volumetric flask", "Petri dish", "Round-bottom flask", "Funnel"],
+          rare: ["Separatory funnel", "Watch glass", "Condenser", "Buchner funnel", "Schlenk flask", "Distillation flask"],
+          deepcut: ["Liebig condenser", "Vigreux column", "Dean-Stark trap", "Soxhlet extractor", "Kjeldahl flask", "Pear-shaped flask"],
+          krillion: ["Thiele tube", "Kipps apparatus", "Eudiometer", "Pycnometer", "Abderhalden drying pistol", "Allihn condenser"]
+        },
+        aliases: { "conical flask": "Erlenmeyer flask", "buret": "Burette", "pipet": "Pipette" }
+      },
+      {
+        id: "q9",
+        q: "Name a functional group in organic chemistry",
+        tiers: {
+          plankton: ["Alcohol", "Carboxylic acid", "Ketone", "Aldehyde", "Amine"],
+          tooclever: ["Hydroxyl", "Carbonyl", "Methyl", "Ester", "Ether"],
+          schooler: ["Alkene", "Alkyne", "Amide", "Phenyl", "Halide", "Aromatic"],
+          rare: ["Nitrile", "Thiol", "Sulfide", "Nitro", "Epoxide", "Anhydride", "Acyl chloride"],
+          deepcut: ["Imine", "Enamine", "Azide", "Sulfonamide", "Thioester", "Lactone", "Lactam"],
+          krillion: ["Carbodiimide", "Isocyanate", "Hydrazone", "Oxime", "Diazonium", "Phosphonate", "Ylide", "Sulfoxide"]
+        },
+        aliases: { "hydroxyl group": "Hydroxyl", "carboxyl": "Carboxylic acid", "sulfhydryl": "Thiol" }
+      },
+      {
+        id: "q10",
+        q: "Name a lanthanide (rare earth element)",
+        tiers: {
+          plankton: ["Lanthanum", "Neodymium"],
+          tooclever: ["Cerium"],
+          schooler: ["Gadolinium", "Europium", "Samarium"],
+          rare: ["Dysprosium", "Terbium", "Erbium", "Ytterbium", "Praseodymium"],
+          deepcut: ["Holmium", "Thulium", "Lutetium"],
+          krillion: ["Promethium"]
+        }
+      },
+      {
+        id: "q11",
+        q: "Name an actinide",
+        tiers: {
+          plankton: ["Uranium", "Plutonium"],
+          tooclever: ["Thorium"],
+          schooler: ["Actinium", "Neptunium", "Americium"],
+          rare: ["Curium", "Californium", "Berkelium"],
+          deepcut: ["Einsteinium", "Fermium", "Mendelevium"],
+          krillion: ["Nobelium", "Lawrencium", "Protactinium"]
+        }
+      },
+      {
+        id: "q12",
+        q: "Name a Nobel Prize laureate in Chemistry",
+        tiers: {
+          plankton: ["Marie Curie", "Linus Pauling"],
+          tooclever: ["Fritz Haber", "Ernest Rutherford"],
+          schooler: ["Jennifer Doudna", "Emmanuelle Charpentier", "Otto Hahn", "Irène Joliot-Curie", "Ahmed Zewail", "Frances Arnold"],
+          rare: ["Svante Arrhenius", "Dorothy Hodgkin", "Frederick Sanger", "Kary Mullis", "Carolyn Bertozzi", "Robert Woodward", "Walther Nernst"],
+          deepcut: ["Victor Grignard", "Paul Sabatier", "Georg Wittig", "Roald Hoffmann", "Elias Corey", "Richard Heck", "Akira Suzuki", "Dan Shechtman"],
+          krillion: ["Jaroslav Heyrovsky", "Odd Hassel", "Vladimir Prelog", "Herbert Brown", "Kenichi Fukui", "Yuan T. Lee", "Paul Crutzen", "Moungi Bawendi"]
+        },
+        aliases: { "curie": "Marie Curie", "pauling": "Linus Pauling", "haber": "Fritz Haber", "rutherford": "Ernest Rutherford", "sanger": "Frederick Sanger", "doudna": "Jennifer Doudna", "irene joliot-curie": "Irène Joliot-Curie" }
+      },
+      {
+        id: "q13",
+        q: "Name a greenhouse gas",
+        tiers: {
+          plankton: ["Carbon dioxide", "Methane"],
+          tooclever: ["Water vapor"],
+          schooler: ["Nitrous oxide", "Ozone"],
+          rare: ["Chlorofluorocarbon", "Sulfur hexafluoride", "Hydrofluorocarbon"],
+          deepcut: ["Perfluorocarbon", "Nitrogen trifluoride", "Dichlorodifluoromethane"],
+          krillion: ["Trifluoromethyl sulfur pentafluoride", "Perfluorotributylamine", "Carbon tetrafluoride"]
+        },
+        aliases: { "cfc": "Chlorofluorocarbon", "cfcs": "Chlorofluorocarbon", "hfc": "Hydrofluorocarbon", "pfc": "Perfluorocarbon", "freon": "Dichlorodifluoromethane", "nf3": "Nitrogen trifluoride" }
+      },
+      {
+        id: "q14",
+        q: "Name an allotrope of carbon",
+        tiers: {
+          plankton: ["Diamond", "Graphite"],
+          tooclever: ["Charcoal", "Coal", "Soot"],
+          schooler: ["Graphene", "Fullerene", "Buckminsterfullerene", "Carbon nanotube"],
+          rare: ["Amorphous carbon", "Lonsdaleite", "Glassy carbon"],
+          deepcut: ["Carbyne", "Cyclocarbon", "Schwarzite"],
+          krillion: ["Q-carbon", "Chaoite", "Penta-graphene", "M-carbon"]
+        },
+        aliases: { "c60": "Buckminsterfullerene", "nanotube": "Carbon nanotube" }
+      },
+      {
+        id: "q15",
+        q: "Name a metal or alloy that is liquid below 40 °C",
+        tiers: {
+          plankton: ["Mercury"],
+          tooclever: ["Gallium"],
+          schooler: ["Cesium"],
+          rare: ["Rubidium", "Francium"],
+          deepcut: ["NaK"],
+          krillion: ["Galinstan"]
+        },
+        aliases: { "quicksilver": "Mercury", "sodium-potassium alloy": "NaK" }
+      },
+      {
+        id: "q16",
+        q: "Name a chemical reaction named after a scientist",
+        tiers: {
+          plankton: ["Haber process", "Grignard reaction"],
+          tooclever: ["Friedel-Crafts reaction", "Diels-Alder reaction"],
+          schooler: ["Wittig reaction", "Suzuki coupling", "Sabatier reaction", "Cannizzaro reaction"],
+          rare: ["Heck reaction", "Sonogashira coupling", "Clemmensen reduction", "Wolff-Kishner reduction", "Sandmeyer reaction", "Gabriel synthesis", "Hofmann rearrangement"],
+          deepcut: ["Swern oxidation", "Mitsunobu reaction", "Stille coupling", "Negishi coupling", "Sharpless epoxidation", "Baeyer-Villiger oxidation", "Beckmann rearrangement"],
+          krillion: ["Chichibabin reaction", "Appel reaction", "Barton-McCombie deoxygenation", "Mukaiyama aldol", "Prins reaction", "Eschenmoser fragmentation", "Pummerer rearrangement"]
+        },
+        aliases: { "haber-bosch": "Haber process", "haber": "Haber process", "grignard": "Grignard reaction", "diels-alder": "Diels-Alder reaction", "friedel-crafts": "Friedel-Crafts reaction", "wittig": "Wittig reaction", "suzuki": "Suzuki coupling", "swern": "Swern oxidation", "mitsunobu": "Mitsunobu reaction" }
+      },
+      {
+        id: "q17",
+        q: "Name a metallic alloy",
+        tiers: {
+          plankton: ["Steel", "Bronze", "Brass"],
+          tooclever: ["Stainless steel", "Cast iron", "Sterling silver"],
+          schooler: ["Pewter", "Solder", "Rose gold", "White gold", "Amalgam", "Nitinol"],
+          rare: ["Nichrome", "Duralumin", "Electrum", "Invar", "Cupronickel", "Alnico"],
+          deepcut: ["Monel", "Inconel", "Hastelloy", "Constantan", "Babbitt", "Wood's metal"],
+          krillion: ["Hepatizon", "Shakudo", "Tumbaga", "Zamak", "Permalloy", "Mu-metal", "Galinstan"]
+        }
+      },
+      {
+        id: "q18",
+        q: "Name an element named after a scientist",
+        tiers: {
+          plankton: ["Einsteinium", "Curium"],
+          tooclever: ["Nobelium", "Mendelevium"],
+          schooler: ["Rutherfordium", "Fermium", "Bohrium", "Lawrencium"],
+          rare: ["Seaborgium", "Meitnerium", "Roentgenium", "Copernicium"],
+          deepcut: ["Gadolinium", "Oganesson", "Flerovium"],
+          krillion: ["Samarium"]
+        }
+      },
+      {
+        id: "q19",
+        q: "Name an element named after a place, city, or country",
+        tiers: {
+          plankton: ["Francium", "Californium", "Germanium", "Americium"],
+          tooclever: ["Polonium", "Europium"],
+          schooler: ["Gallium", "Ruthenium", "Scandium", "Berkelium", "Moscovium", "Nihonium", "Tennessine"],
+          rare: ["Copper", "Magnesium", "Strontium", "Hafnium", "Lutetium", "Holmium", "Thulium", "Dubnium", "Darmstadtium"],
+          deepcut: ["Yttrium", "Ytterbium", "Erbium", "Terbium", "Rhenium", "Livermorium", "Hassium"],
+          krillion: ["Manganese", "Indium"]
+        }
+      },
+      {
+        id: "q20",
+        q: "Name a diatomic element (exists as X₂ at standard conditions)",
+        tiers: {
+          plankton: ["Oxygen", "Nitrogen", "Hydrogen"],
+          tooclever: ["Chlorine"],
+          schooler: ["Fluorine"],
+          rare: ["Bromine"],
+          deepcut: ["Iodine"],
+          krillion: ["Deuterium"]
+        }
+      },
+      {
+        id: "q21",
+        q: "Name a polymer or plastic",
+        tiers: {
+          plankton: ["Polyethylene", "PVC", "Nylon", "Teflon", "Polystyrene"],
+          tooclever: ["Polyester", "Polypropylene", "Acrylic", "Silicone", "Latex"],
+          schooler: ["Kevlar", "Bakelite", "PET", "Polyurethane", "Cellulose", "Starch", "DNA"],
+          rare: ["Polycarbonate", "Neoprene", "Epoxy", "PMMA", "Spandex", "Rayon", "PLA"],
+          deepcut: ["PEEK", "Nomex", "Lexan", "Mylar", "Kapton", "Polyimide", "Acrylonitrile butadiene styrene"],
+          krillion: ["Polyacetylene", "Polylactic acid", "Polyacrylonitrile", "Polyoxymethylene", "Polysulfone", "Nafion"]
+        },
+        aliases: { "styrofoam": "Polystyrene", "plexiglass": "PMMA", "delrin": "Polyoxymethylene" }
+      },
+      {
+        id: "q22",
+        q: "Name a pH indicator",
+        tiers: {
+          plankton: ["Litmus", "Phenolphthalein"],
+          tooclever: ["Universal indicator", "Red cabbage juice"],
+          schooler: ["Methyl orange", "Bromothymol blue", "Methyl red"],
+          rare: ["Thymol blue", "Phenol red", "Congo red", "Alizarin yellow", "Bromocresol green"],
+          deepcut: ["Thymolphthalein", "Cresol red", "Methyl violet", "Malachite green", "Anthocyanin"],
+          krillion: ["Eriochrome black T", "Murexide", "Ferroin", "Diphenylamine", "Tropaeolin O"]
+        },
+        aliases: { "litmus paper": "Litmus", "cabbage juice": "Red cabbage juice" }
+      },
+      {
+        id: "q23",
+        q: "Name an element whose symbol does NOT match its English name",
+        tiers: {
+          plankton: ["Gold", "Silver", "Iron", "Sodium", "Potassium"],
+          tooclever: ["Lead", "Mercury", "Copper"],
+          schooler: ["Tin"],
+          rare: ["Tungsten"],
+          deepcut: ["Antimony"],
+          krillion: ["Wolfram"]
+        }
+      },
+      {
+        id: "q24",
+        q: "Name an amino acid",
+        tiers: {
+          plankton: ["Glycine", "Alanine"],
+          tooclever: ["Tryptophan", "Glutamine", "Glutamate"],
+          schooler: ["Leucine", "Lysine", "Valine", "Serine", "Cysteine", "Proline", "Phenylalanine"],
+          rare: ["Arginine", "Histidine", "Isoleucine", "Methionine", "Threonine", "Tyrosine", "Asparagine", "Aspartate"],
+          deepcut: ["Selenocysteine", "Pyrrolysine", "Ornithine", "Citrulline", "Taurine"],
+          krillion: ["Norleucine", "Beta-alanine", "Homocysteine", "Canavanine", "Hypusine", "Lanthionine"]
+        },
+        aliases: { "glutamic acid": "Glutamate", "aspartic acid": "Aspartate" }
+      },
+      {
+        id: "q25",
+        q: "Name a mineral or gemstone",
+        tiers: {
+          plankton: ["Diamond", "Quartz", "Ruby", "Emerald", "Sapphire"],
+          tooclever: ["Amethyst", "Topaz", "Opal", "Jade"],
+          schooler: ["Garnet", "Turquoise", "Tourmaline", "Halite", "Calcite", "Pyrite", "Fluorite"],
+          rare: ["Beryl", "Corundum", "Spinel", "Peridot", "Olivine", "Zircon", "Malachite", "Azurite", "Feldspar"],
+          deepcut: ["Alexandrite", "Tanzanite", "Lapis lazuli", "Lazurite", "Rhodochrosite", "Cinnabar", "Galena"],
+          krillion: ["Benitoite", "Painite", "Taaffeite", "Spodumene", "Muscovite", "Bixbite", "Wulfenite"]
+        }
+      },
+      {
+        id: "q26",
+        q: "Name an element with no stable isotopes (radioactive)",
+        tiers: {
+          plankton: ["Uranium", "Plutonium", "Radium"],
+          tooclever: ["Radon", "Polonium", "Thorium"],
+          schooler: ["Technetium", "Francium", "Actinium", "Americium", "Curium"],
+          rare: ["Neptunium", "Promethium", "Astatine", "Protactinium", "Californium", "Einsteinium"],
+          deepcut: ["Berkelium", "Fermium", "Mendelevium", "Nobelium", "Lawrencium", "Rutherfordium", "Bismuth"],
+          krillion: ["Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Roentgenium", "Copernicium", "Nihonium", "Flerovium", "Moscovium", "Livermorium", "Tennessine", "Oganesson"]
+        }
+      },
+      {
+        id: "q27",
+        q: "Name a common laboratory organic solvent",
+        tiers: {
+          plankton: ["Ethanol", "Acetone", "Methanol"],
+          tooclever: ["Chloroform", "Diethyl ether", "Benzene"],
+          schooler: ["Hexane", "Toluene", "Dichloromethane", "Ethyl acetate", "Isopropanol"],
+          rare: ["Tetrahydrofuran", "Dimethyl sulfoxide", "Acetonitrile", "Dimethylformamide", "Pentane", "Cyclohexane"],
+          deepcut: ["Pyridine", "Dioxane", "Heptane", "Xylene", "Carbon tetrachloride", "Nitrobenzene"],
+          krillion: ["Hexamethylphosphoramide", "Sulfolane", "N-Methyl-2-pyrrolidone", "Dimethoxyethane", "Trifluoroacetic acid", "Hexafluoroisopropanol"]
+        },
+        aliases: { "ether": "Diethyl ether", "hmpa": "Hexamethylphosphoramide", "nmp": "N-Methyl-2-pyrrolidone", "dme": "Dimethoxyethane", "tfa": "Trifluoroacetic acid", "hfip": "Hexafluoroisopropanol", "ccl4": "Carbon tetrachloride", "isopropyl alcohol": "Isopropanol" }
+      },
+      {
+        id: "q28",
+        q: "Name a spectroscopic or analytical chemistry technique",
+        tiers: {
+          plankton: ["Mass spectrometry", "NMR", "Infrared spectroscopy"],
+          tooclever: ["Chromatography", "X-ray diffraction", "UV-Vis spectroscopy"],
+          schooler: ["Gas chromatography", "HPLC", "Atomic absorption spectroscopy", "Titration", "Electrophoresis"],
+          rare: ["Raman spectroscopy", "ICP-MS", "X-ray photoelectron spectroscopy", "Cyclic voltammetry", "Thermogravimetric analysis", "Flame test"],
+          deepcut: ["EPR spectroscopy", "Mossbauer spectroscopy", "MALDI-TOF", "Differential scanning calorimetry", "Auger electron spectroscopy"],
+          krillion: ["EXAFS", "Neutron activation analysis", "Cavity ring-down spectroscopy", "Surface-enhanced Raman spectroscopy", "Laser-induced breakdown spectroscopy"]
+        },
+        aliases: { "nuclear magnetic resonance": "NMR", "xrd": "X-ray diffraction", "xps": "X-ray photoelectron spectroscopy", "dsc": "Differential scanning calorimetry", "tga": "Thermogravimetric analysis", "aas": "Atomic absorption spectroscopy", "sers": "Surface-enhanced Raman spectroscopy", "libs": "Laser-induced breakdown spectroscopy" }
+      },
+      {
+        id: "q29",
+        q: "Name an element discovered in the 18th century (1701–1800)",
+        tiers: {
+          plankton: ["Oxygen", "Hydrogen", "Nitrogen", "Chlorine"],
+          tooclever: ["Platinum", "Nickel", "Cobalt"],
+          schooler: ["Uranium", "Titanium", "Tungsten", "Chromium", "Manganese"],
+          rare: ["Beryllium", "Molybdenum", "Zirconium"],
+          deepcut: ["Yttrium", "Tellurium"],
+          krillion: ["Strontium"]
+        }
+      },
+      {
+        id: "q30",
+        q: "Name a type of chemical bond or intermolecular force",
+        tiers: {
+          plankton: ["Covalent bond", "Ionic bond", "Hydrogen bond"],
+          tooclever: ["Metallic bond", "Polar covalent bond", "Nonpolar covalent bond"],
+          schooler: ["Van der Waals force", "Dipole-dipole interaction", "London dispersion force", "Double bond", "Triple bond"],
+          rare: ["Coordinate covalent bond", "Peptide bond", "Disulfide bond", "Phosphodiester bond", "Pi bond", "Sigma bond"],
+          deepcut: ["Ion-dipole interaction", "Halogen bond", "Glycosidic bond", "Ester bond", "Dative bond"],
+          krillion: ["Three-center two-electron bond", "Quadruple bond", "Delta bond", "Agostic interaction", "Cation-pi interaction", "Chalcogen bond"]
+        },
+        aliases: { "covalent": "Covalent bond", "ionic": "Ionic bond", "metallic": "Metallic bond", "hydrogen bonding": "Hydrogen bond", "london dispersion": "London dispersion force", "van der waals": "Van der Waals force" }
+      }
+    ];
+
+    const STORAGE_KEY = "chemkrillion_question_bank_v1";
+    const STATS_KEY = "chemkrillion_stats_v1";
+
+    let questionBank = loadQuestionBank();
+    let soundEnabled = true;
+    let homeDiverElement = pickRandomElement();
+
+    function loadQuestionBank() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function saveQuestionBank() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(questionBank));
+      updateHomeStats();
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTHESIZED SOUND EFFECTS (ZERO EXTERNAL FILES)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.14, type = "sine", vol = 0.12) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function playSinkSound(tierIndex) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      // Deeper/richer sonar chime for deeper rarity tiers
+      const base = 620 - tierIndex * 65;
+      playTone(base, 0.22, "sine", 0.14);
+      setTimeout(() => playTone(base * 1.5, 0.28, "triangle", 0.11), 90);
+    }
+
+    function playRejectSound() {
+      playTone(170, 0.14, "sawtooth", 0.08);
+    }
+
+    function playTickSound(urgent = false) {
+      playTone(urgent ? 880 : 540, 0.06, "square", urgent ? 0.09 : 0.04);
+    }
+
+    function playExplosionSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const bufferSize = ctx.sampleRate * 0.65;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.18));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(620, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.6);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.38, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+    }
+
+    // =========================================================================
+    // 4. BACKGROUND ART RENDERER & ELEMENT TILE HELPER
+    // =========================================================================
+    function renderBackgroundArt() {
+      const pt = document.getElementById("ptableBg");
+      pt.innerHTML = "";
+      const highlightSet = new Set([1, 2, 6, 7, 8, 10, 11, 17, 18, 26, 29, 36, 47, 79, 80, 92, 118]);
+      ELEMENTS.forEach(([num, sym, , row, col]) => {
+        const cell = document.createElement("div");
+        cell.className = "pt-cell" + (highlightSet.has(num) ? " glow" : "");
+        cell.style.gridRow = row;
+        cell.style.gridColumn = col;
+        cell.innerHTML = `<span class="num">${num}</span><span class="sym">${sym}</span>`;
+        pt.appendChild(cell);
+      });
+
+      const bubbles = document.getElementById("bubblesBg");
+      bubbles.innerHTML = "";
+      for (let i = 0; i < 22; i++) {
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const size = 8 + Math.random() * 24;
+        b.style.width = size + "px";
+        b.style.height = size + "px";
+        b.style.left = (Math.random() * 100) + "%";
+        b.style.animationDuration = (8 + Math.random() * 14) + "s";
+        b.style.animationDelay = (-Math.random() * 16) + "s";
+        bubbles.appendChild(b);
+      }
+    }
+
+    function pickRandomElement() {
+      const e = ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
+      return { num: e[0], sym: e[1], name: e[2] };
+    }
+
+    function renderElementTile(el) {
+      return `
+        <div class="element-tile" title="${el.name} (Atomic #${el.num})">
+          <div class="el-top"><span>${el.num}</span><span>⚛️</span></div>
+          <div class="el-sym">${el.sym}</div>
+          <div class="el-name">${el.name}</div>
+        </div>
+      `;
+    }
+
+    function rerollHomeElement() {
+      homeDiverElement = pickRandomElement();
+      document.getElementById("homeElementPreview").innerHTML = renderElementTile(homeDiverElement);
+      playTone(580, 0.08);
+    }
+
+    // =========================================================================
+    // 5. ANSWER NORMALIZATION & FUZZY MATCHING ENGINE
+    // =========================================================================
+    function normalizeText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/['’`]/g, "")
+        .replace(/[^a-z0-9()]+/g, " ")
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function evaluateAnswer(promptObj, rawInput) {
+      let cleaned = normalizeText(rawInput);
+      if (!cleaned) return null;
+
+      // Check prompt-specific aliases first, then global aliases
+      const promptAliases = promptObj.aliases || {};
+      const normPromptAliases = {};
+      Object.entries(promptAliases).forEach(([k, v]) => {
+        normPromptAliases[normalizeText(k)] = v;
+      });
+
+      if (normPromptAliases[cleaned]) {
+        cleaned = normalizeText(normPromptAliases[cleaned]);
+      } else if (GLOBAL_ALIASES[cleaned]) {
+        cleaned = normalizeText(GLOBAL_ALIASES[cleaned]);
+      }
+
+      // Build list of all candidate answers (checking from rarest or exact match first)
+      for (let tIdx = TIERS.length - 1; tIdx >= 0; tIdx--) {
+        const tier = TIERS[tIdx];
+        const answers = (promptObj.tiers && promptObj.tiers[tier.key]) || [];
+        for (const ans of answers) {
+          if (normalizeText(ans) === cleaned) {
+            return { canonical: ans, tier, tierIndex: tIdx };
+          }
+        }
+      }
+
+      // Fuzzy typo tolerance for words >= 5 characters
+      if (cleaned.length >= 5) {
+        const maxDist = cleaned.length >= 10 ? 2 : 1;
+        let best = null;
+        for (let tIdx = TIERS.length - 1; tIdx >= 0; tIdx--) {
+          const tier = TIERS[tIdx];
+          const answers = (promptObj.tiers && promptObj.tiers[tier.key]) || [];
+          for (const ans of answers) {
+            const normAns = normalizeText(ans);
+            if (Math.abs(normAns.length - cleaned.length) > maxDist) continue;
+            const d = levenshtein(cleaned, normAns);
+            if (d <= maxDist && (!best || d < best.dist)) {
+              best = { canonical: ans, tier, tierIndex: tIdx, dist: d };
+            }
+          }
+        }
+        if (best) return best;
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & HOME STATS
+    // =========================================================================
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function goHome() {
+      stopSoloTimer();
+      cleanupPartyTimers();
+      showScreen("screen-home");
+      updateHomeStats();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    function updateHomeStats() {
+      let stats = { dives: 0, bestDepth: 0 };
+      try { stats = JSON.parse(localStorage.getItem(STATS_KEY)) || stats; } catch (e) {}
+      document.getElementById("homeStatsText").textContent =
+        `${questionBank.length} Chemistry Prompts Active · ${stats.dives} Dives Logged · Personal Best: ${stats.bestDepth.toLocaleString()}m`;
+    }
+
+    // =========================================================================
+    // 7. SOLO DIVE MODE (KRILLION CORE GAMEPLAY)
+    // =========================================================================
+    const SOLO_PROMPTS_COUNT = 7;
+    const SOLO_SECONDS = 25;
+
+    let soloState = null;
+    let soloTimerHandle = null;
+
+    function seededRandom(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function() {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function pickSoloPrompts(mode) {
+      const pool = [...questionBank];
+      const rng = mode === "daily"
+        ? seededRandom(new Date().toISOString().slice(0, 10))
+        : Math.random;
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, Math.min(SOLO_PROMPTS_COUNT, pool.length));
+    }
+
+    function startSoloDive(mode) {
+      if (questionBank.length === 0) {
+        showToast("Question bank is empty! Add prompts in Dev Editor.");
+        return;
+      }
+      stopSoloTimer();
+      const diverEl = homeDiverElement || pickRandomElement();
+      homeDiverElement = diverEl;
+      soloState = {
+        mode,
+        diverEl,
+        prompts: pickSoloPrompts(mode),
+        index: 0,
+        totalDepth: 0,
+        totalScore: 0,
+        results: [],
+        locked: false,
+        timeLeft: SOLO_SECONDS
+      };
+
+      document.getElementById("soloModeBadge").textContent = mode === "daily" ? "📅 Daily Chemistry Dive" : "∞ Unlimited Dive";
+      document.getElementById("activeDiverTile").innerHTML = renderElementTile(diverEl);
+      document.getElementById("soloTotalDepth").textContent = "0 m";
+      document.getElementById("soloTotalScore").textContent = "0 pts";
+
+      showScreen("screen-solo");
+      loadSoloPrompt();
+    }
+
+    function loadSoloPrompt() {
+      const st = soloState;
+      const p = st.prompts[st.index];
+      st.locked = false;
+      st.timeLeft = SOLO_SECONDS;
+
+      document.getElementById("soloProgressText").textContent = `Prompt ${st.index + 1} / ${st.prompts.length}`;
+      document.getElementById("soloPromptText").textContent = p.q;
+      document.getElementById("soloFeedback").textContent = "";
+      document.getElementById("soloNextBtn").style.display = "none";
+      const inp = document.getElementById("soloInput");
+      inp.value = "";
+      inp.disabled = false;
+      document.getElementById("soloSubmitBtn").disabled = false;
+
+      // Reset sinking element back to surface for this prompt's dive
+      const wrap = document.getElementById("sinkingElementWrap");
+      wrap.classList.remove("dropping");
+      wrap.style.top = "4%";
+
+      updateSoloTimerUI();
+      inp.focus();
+
+      stopSoloTimer();
+      soloTimerHandle = setInterval(() => {
+        if (st.locked) return;
+        st.timeLeft--;
+        updateSoloTimerUI();
+        if (st.timeLeft <= 5 && st.timeLeft > 0) playTickSound(true);
+        if (st.timeLeft <= 0) {
+          stopSoloTimer();
+          handleSoloTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopSoloTimer() {
+      if (soloTimerHandle) {
+        clearInterval(soloTimerHandle);
+        soloTimerHandle = null;
+      }
+    }
+
+    function updateSoloTimerUI() {
+      const badge = document.getElementById("soloTimer");
+      badge.textContent = soloState.timeLeft + "s";
+      badge.classList.toggle("urgent", soloState.timeLeft <= 5);
+    }
+
+    function submitSoloAnswer(e) {
+      e.preventDefault();
+      if (!soloState || soloState.locked) return;
+      const inp = document.getElementById("soloInput");
+      const raw = inp.value.trim();
+      if (!raw) return;
+
+      const promptObj = soloState.prompts[soloState.index];
+      const match = evaluateAnswer(promptObj, raw);
+
+      if (!match) {
+        // Exact Krillion rule: wrong answer shakes and lets you keep trying while clock runs!
+        playRejectSound();
+        inp.classList.remove("shake");
+        void inp.offsetWidth;
+        inp.classList.add("shake");
+        const fb = document.getElementById("soloFeedback");
+        fb.style.color = "var(--danger)";
+        fb.textContent = `"${raw}" wasn't recognized for this prompt — keep trying!`;
+        inp.select();
+        return;
+      }
+
+      // Valid match! Sink the random element icon!
+      stopSoloTimer();
+      soloState.locked = true;
+      inp.disabled = true;
+      document.getElementById("soloSubmitBtn").disabled = true;
+
+      soloState.totalDepth += match.tier.depth;
+      soloState.totalScore += match.tier.points;
+      soloState.results.push({
+        prompt: promptObj,
+        userAnswer: match.canonical,
+        tier: match.tier,
+        depth: match.tier.depth,
+        points: match.tier.points
+      });
+
+      document.getElementById("soloTotalDepth").textContent = soloState.totalDepth.toLocaleString() + " m";
+      document.getElementById("soloTotalScore").textContent = soloState.totalScore + " pts";
+
+      const wrap = document.getElementById("sinkingElementWrap");
+      wrap.classList.add("dropping");
+      requestAnimationFrame(() => {
+        wrap.style.top = match.tier.topPct + "%";
+      });
+
+      playSinkSound(match.tierIndex);
+
+      const fb = document.getElementById("soloFeedback");
+      fb.style.color = match.tier.color;
+      fb.innerHTML = `${match.tier.emoji} <strong>${match.canonical}</strong> — ${match.tier.label}! (${soloState.diverEl.sym} sank <strong>${match.tier.depth}m</strong>)`;
+
+      const nextBtn = document.getElementById("soloNextBtn");
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = soloState.index + 1 >= soloState.prompts.length ? "See The Catch →" : "Next Prompt →";
+      nextBtn.focus();
+    }
+
+    function handleSoloTimeout() {
+      soloState.locked = true;
+      document.getElementById("soloInput").disabled = true;
+      document.getElementById("soloSubmitBtn").disabled = true;
+      playRejectSound();
+
+      soloState.results.push({
+        prompt: soloState.prompts[soloState.index],
+        userAnswer: null,
+        tier: null,
+        depth: 0,
+        points: 0
+      });
+
+      const fb = document.getElementById("soloFeedback");
+      fb.style.color = "var(--danger)";
+      fb.textContent = `⏱️ Time's up! ${soloState.diverEl.sym} stayed at the surface (0m).`;
+
+      const nextBtn = document.getElementById("soloNextBtn");
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = soloState.index + 1 >= soloState.prompts.length ? "See The Catch →" : "Next Prompt →";
+    }
+
+    function advanceSoloPrompt() {
+      soloState.index++;
+      if (soloState.index >= soloState.prompts.length) {
+        finishSoloDive();
+      } else {
+        loadSoloPrompt();
+      }
+    }
+
+    function finishSoloDive() {
+      stopSoloTimer();
+      const maxPossible = soloState.prompts.length * 1000;
+      document.getElementById("summaryDiverTile").innerHTML = renderElementTile(soloState.diverEl);
+      document.getElementById("summaryHeadline").textContent = `${soloState.totalDepth.toLocaleString()}m / ${maxPossible.toLocaleString()}m`;
+      document.getElementById("summarySub").textContent =
+        `${soloState.diverEl.name} (${soloState.diverEl.sym}) scored ${soloState.totalScore} pts across ${soloState.prompts.length} prompts.`;
+
+      // Update saved stats
+      try {
+        const stats = JSON.parse(localStorage.getItem(STATS_KEY)) || { dives: 0, bestDepth: 0 };
+        stats.dives += 1;
+        if (soloState.totalDepth > stats.bestDepth) stats.bestDepth = soloState.totalDepth;
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch (e) {}
+
+      // Build "The Catch" breakdown
+      const list = document.getElementById("catchList");
+      list.innerHTML = "";
+      soloState.results.forEach((r, idx) => {
+        const div = document.createElement("div");
+        div.className = "catch-item";
+        const bestGems = (r.prompt.tiers.krillion || []).slice(0, 4);
+        const deepGems = (r.prompt.tiers.deepcut || []).slice(0, 3);
+        const commonGems = (r.prompt.tiers.plankton || []).slice(0, 3);
+
+        const badge = r.tier
+          ? `<span class="tier-pill" style="color:${r.tier.color};">${r.tier.emoji} ${r.userAnswer} · ${r.tier.label} (+${r.depth}m)</span>`
+          : `<span class="tier-pill" style="color:var(--danger);">Timed Out · 0m</span>`;
+
+        div.innerHTML = `
+          <div class="catch-item-head">
+            <strong>#${idx + 1}. ${r.prompt.q}</strong>
+            ${badge}
+          </div>
+          <div class="catch-gems">
+            ${bestGems.map(g => `<span class="gem-chip best">🟡 ${g}</span>`).join("")}
+            ${deepGems.map(g => `<span class="gem-chip">🩷 ${g}</span>`).join("")}
+            ${commonGems.map(g => `<span class="gem-chip">🟢 ${g}</span>`).join("")}
+          </div>
+        `;
+        list.appendChild(div);
+      });
+
+      // Reroll next dive's random element for freshness
+      homeDiverElement = pickRandomElement();
+      document.getElementById("homeElementPreview").innerHTML = renderElementTile(homeDiverElement);
+      showScreen("screen-summary");
+    }
+
+    function shareSoloResults() {
+      if (!soloState) return;
+      const icons = soloState.results.map(r => r.tier ? r.tier.emoji : "⬜").join("");
+      const text = `ChemKrillion (${soloState.diverEl.sym} ${soloState.diverEl.name})\nDepth: ${soloState.totalDepth.toLocaleString()}m (${soloState.totalScore} pts)\n${icons}`;
+      navigator.clipboard?.writeText(text).then(() => showToast("Copied dive result to clipboard!"))
+        .catch(() => showToast(text));
+    }
+
+    // =========================================================================
+    // 8. EXPLODING LABORATORY (PUFFER PARTY CLOCKWISE MULTIPLAYER)
+    // =========================================================================
+    let party = {
+      isHost: false,
+      roomId: null,
+      myId: null,
+      peer: null,
+      connections: [],     // host -> guest PeerJS connections
+      hostConn: null,      // guest -> host PeerJS connection
+      bc: null,            // BroadcastChannel fallback for same-browser tabs
+      players: [],         // [{ id, name, lives, isBot, lastAnswer, elementSym }]
+      active: false,
+      currentPrompt: null,
+      usedAnswers: [],
+      turnIndex: 0,
+      fuseLeft: 0,
+      maxFuse: 20,
+      explodedMsg: "",
+      winnerName: null,
+      fuseTimer: null,
+      botTimer: null
+    };
+
+    function openPartyLobby() {
+      showScreen("screen-party");
+      document.getElementById("partyLobbyView").style.display = "grid";
+      document.getElementById("partyGameView").style.display = "none";
+      if (!document.getElementById("partyPlayerName").value) {
+        const randEl = pickRandomElement();
+        document.getElementById("partyPlayerName").value = `Chemist_${randEl.sym}`;
+      }
+    }
+
+    function generateRoomCode() {
+      return "LAB-" + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    function getInviteUrl(roomId) {
+      const base = window.location.href.split("?")[0];
+      return `${base}?room=${encodeURIComponent(roomId)}`;
+    }
+
+    function copyInviteLink() {
+      const url = document.getElementById("inviteLinkText").textContent;
+      navigator.clipboard?.writeText(url).then(() => showToast("Invite link copied!"))
+        .catch(() => showToast("Copy the link manually from the box."));
+    }
+
+    function cleanupPartyTimers() {
+      if (party.fuseTimer) { clearInterval(party.fuseTimer); party.fuseTimer = null; }
+      if (party.botTimer) { clearTimeout(party.botTimer); party.botTimer = null; }
+    }
+
+    function leavePartyRoom() {
+      cleanupPartyTimers();
+      try { party.connections.forEach(c => c.close()); } catch (e) {}
+      try { if (party.hostConn) party.hostConn.close(); } catch (e) {}
+      try { if (party.peer) party.peer.destroy(); } catch (e) {}
+      try { if (party.bc) party.bc.close(); } catch (e) {}
+      party = {
+        ...party,
+        isHost: false, roomId: null, peer: null, connections: [], hostConn: null, bc: null,
+        players: [], active: false, winnerName: null
+      };
+      document.getElementById("partyCreateJoinControls").style.display = "flex";
+      document.getElementById("inviteArea").style.display = "none";
+      document.getElementById("hostLobbyActions").style.display = "none";
+      document.getElementById("guestLobbyNotice").style.display = "none";
+      document.getElementById("lobbySettingsArea").style.display = "none";
+      document.getElementById("lobbyRoomBadge").textContent = "Not in room";
+      document.getElementById("partyConnectionStatus").textContent = "";
+      openPartyLobby();
+    }
+
+    function setupBroadcastChannel(roomId) {
+      if (typeof BroadcastChannel === "undefined") return;
+      party.bc = new BroadcastChannel("chemkrillion_" + roomId);
+      party.bc.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (party.isHost && msg.target === "host") {
+          handleHostMessage(msg.payload, (reply) => {
+            party.bc.postMessage({ target: msg.senderId, payload: reply });
+          });
+        } else if (!party.isHost && (msg.target === "all" || msg.target === party.myId)) {
+          handleGuestMessage(msg.payload);
+        }
+      };
+    }
+
+    function hostPartyRoom() {
+      const name = (document.getElementById("partyPlayerName").value || "Host_Chemist").trim().slice(0, 16);
+      const roomId = generateRoomCode();
+      const myId = "p_" + Math.random().toString(36).slice(2, 9);
+
+      party.isHost = true;
+      party.roomId = roomId;
+      party.myId = myId;
+      party.connections = [];
+      party.players = [{ id: myId, name, lives: 3, isBot: false, lastAnswer: "", elementSym: pickRandomElement().sym }];
+
+      document.getElementById("partyCreateJoinControls").style.display = "none";
+      document.getElementById("inviteArea").style.display = "block";
+      document.getElementById("hostLobbyActions").style.display = "flex";
+      document.getElementById("lobbySettingsArea").style.display = "block";
+      document.getElementById("lobbyRoomBadge").textContent = roomId;
+      document.getElementById("inviteLinkText").textContent = getInviteUrl(roomId);
+      document.getElementById("partyConnectionStatus").textContent = "Initializing live room...";
+
+      setupBroadcastChannel(roomId);
+      renderLobbyPlayers();
+
+      // Connect PeerJS for cross-device internet link sharing
+      if (typeof Peer !== "undefined") {
+        const peer = new Peer("chemkrillion-" + roomId.toLowerCase());
+        party.peer = peer;
+        peer.on("open", () => {
+          document.getElementById("partyConnectionStatus").textContent = "✅ Room live! Share the link or add AI Labmates.";
+        });
+        peer.on("connection", (conn) => {
+          party.connections.push(conn);
+          conn.on("data", (data) => {
+            handleHostMessage(data, (reply) => conn.send(reply));
+          });
+          conn.on("close", () => {
+            party.connections = party.connections.filter(c => c !== conn);
+          });
+        });
+        peer.on("error", () => {
+          document.getElementById("partyConnectionStatus").textContent =
+            "⚡ Local/Same-browser room ready (PeerJS relay unavailable). You can still play with tabs or AI Bots!";
+        });
+      } else {
+        document.getElementById("partyConnectionStatus").textContent = "⚡ Local room ready! Add AI Labmates or open another tab.";
+      }
+    }
+
+    function joinPartyRoom(prefilledCode) {
+      const codeRaw = (prefilledCode || document.getElementById("joinCodeInput").value || "").trim().toUpperCase();
+      if (!codeRaw) { showToast("Enter a Room Code first!"); return; }
+      const roomId = codeRaw.startsWith("LAB-") ? codeRaw : "LAB-" + codeRaw.replace(/^LAB-?/i, "");
+      const name = (document.getElementById("partyPlayerName").value || "Guest_Chemist").trim().slice(0, 16);
+      const myId = "p_" + Math.random().toString(36).slice(2, 9);
+
+      party.isHost = false;
+      party.roomId = roomId;
+      party.myId = myId;
+
+      document.getElementById("partyCreateJoinControls").style.display = "none";
+      document.getElementById("guestLobbyNotice").style.display = "block";
+      document.getElementById("lobbyRoomBadge").textContent = roomId;
+      document.getElementById("partyConnectionStatus").textContent = `Connecting to ${roomId}...`;
+
+      setupBroadcastChannel(roomId);
+
+      // Try BroadcastChannel first (instant on same browser)
+      if (party.bc) {
+        party.bc.postMessage({
+          target: "host",
+          senderId: myId,
+          payload: { type: "join", id: myId, name, elementSym: pickRandomElement().sym }
+        });
+      }
+
+      // Also try PeerJS for cross-device links
+      if (typeof Peer !== "undefined") {
+        const peer = new Peer();
+        party.peer = peer;
+        peer.on("open", () => {
+          const conn = peer.connect("chemkrillion-" + roomId.toLowerCase());
+          party.hostConn = conn;
+          conn.on("open", () => {
+            document.getElementById("partyConnectionStatus").textContent = `✅ Connected to ${roomId}!`;
+            conn.send({ type: "join", id: myId, name, elementSym: pickRandomElement().sym });
+          });
+          conn.on("data", (data) => handleGuestMessage(data));
+          conn.on("error", () => {
+            document.getElementById("partyConnectionStatus").textContent = "Could not reach remote host (trying local tab link)...";
+          });
+        });
+      }
+    }
+
+    function broadcastPartyState() {
+      const payload = {
+        type: "state",
+        players: party.players,
+        active: party.active,
+        currentPrompt: party.currentPrompt ? { id: party.currentPrompt.id, q: party.currentPrompt.q } : null,
+        usedAnswers: party.usedAnswers,
+        turnIndex: party.turnIndex,
+        fusePct: party.maxFuse > 0 ? Math.max(0, Math.min(1, party.fuseLeft / party.maxFuse)) : 1,
+        fuseUrgent: party.fuseLeft <= 5,
+        explodedMsg: party.explodedMsg,
+        winnerName: party.winnerName
+      };
+      party.connections.forEach(c => { try { if (c.open) c.send(payload); } catch (e) {} });
+      if (party.bc) party.bc.postMessage({ target: "all", payload });
+      applyPartyStateToUI(payload);
+    }
+
+    function sendToHost(payload) {
+      if (party.isHost) {
+        handleHostMessage(payload);
+      } else {
+        if (party.hostConn && party.hostConn.open) party.hostConn.send(payload);
+        else if (party.bc) party.bc.postMessage({ target: "host", senderId: party.myId, payload });
+      }
+    }
+
+    function handleHostMessage(msg, replyFn) {
+      if (!msg) return;
+      if (msg.type === "join") {
+        if (party.players.length >= 8) return;
+        if (!party.players.some(p => p.id === msg.id)) {
+          party.players.push({
+            id: msg.id,
+            name: msg.name || "Chemist",
+            lives: Number(document.getElementById("partyLivesSelect").value || 3),
+            isBot: false,
+            lastAnswer: "",
+            elementSym: msg.elementSym || "Ne"
+          });
+        }
+        broadcastPartyState();
+      } else if (msg.type === "answer") {
+        processPartyAnswerOnHost(msg.playerId, msg.raw, replyFn);
+      }
+    }
+
+    function handleGuestMessage(msg) {
+      if (!msg) return;
+      if (msg.type === "state") {
+        document.getElementById("partyConnectionStatus").textContent = `✅ Connected to ${party.roomId}!`;
+        applyPartyStateToUI(msg);
+      } else if (msg.type === "reject") {
+        showPartyReject(msg.reason);
+      }
+    }
+
+    function addAiBot() {
+      if (!party.isHost || party.players.length >= 8) return;
+      const botNames = ["MendeleevBot", "CurieBot", "BohrBot", "AvogadroBot", "LavoisierBot", "PaulingBot", "FaradayBot"];
+      const unused = botNames.filter(n => !party.players.some(p => p.name === n));
+      const name = unused[0] || ("Bot_" + (party.players.length + 1));
+      party.players.push({
+        id: "bot_" + Math.random().toString(36).slice(2, 7),
+        name,
+        lives: Number(document.getElementById("partyLivesSelect").value || 3),
+        isBot: true,
+        lastAnswer: "",
+        elementSym: pickRandomElement().sym
+      });
+      broadcastPartyState();
+    }
+
+    function renderLobbyPlayers() {
+      const list = document.getElementById("lobbyPlayerList");
+      document.getElementById("lobbyPlayerCount").textContent = party.players.length;
+      list.innerHTML = party.players.map((p, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(72,202,228,0.18);">
+          <span><strong>#${i + 1}</strong> [${p.elementSym}] ${p.name} ${p.isBot ? "🤖" : ""} ${p.id === party.myId ? "(You)" : ""}</span>
+          ${party.isHost && p.id !== party.myId ? `<button class="btn-danger" style="padding:3px 8px;" onclick="removeLobbyPlayer('${p.id}')">✕</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function removeLobbyPlayer(id) {
+      if (!party.isHost) return;
+      party.players = party.players.filter(p => p.id !== id);
+      broadcastPartyState();
+    }
+
+    function getRandomFuseSeconds() {
+      const speed = document.getElementById("partyFuseSelect").value;
+      if (speed === "fast") return Math.floor(8 + Math.random() * 11);
+      if (speed === "tense") return Math.floor(16 + Math.random() * 19);
+      return Math.floor(12 + Math.random() * 17);
+    }
+
+    function startPartyMatch() {
+      if (!party.isHost) return;
+      if (party.players.length < 2) {
+        showToast("Need at least 2 players! Click '+ Add AI Labmate' or share the link.");
+        return;
+      }
+      const startLives = Number(document.getElementById("partyLivesSelect").value || 3);
+      party.players.forEach(p => { p.lives = startLives; p.lastAnswer = ""; });
+      party.active = true;
+      party.winnerName = null;
+      party.turnIndex = 0;
+      startNewPartyRound();
+    }
+
+    function startNewPartyRound() {
+      cleanupPartyTimers();
+      party.currentPrompt = questionBank[Math.floor(Math.random() * questionBank.length)];
+      party.usedAnswers = [];
+      party.explodedMsg = "";
+      party.maxFuse = getRandomFuseSeconds();
+      party.fuseLeft = party.maxFuse;
+
+      // Ensure turnIndex points to an alive player
+      if (party.players[party.turnIndex]?.lives <= 0) {
+        advanceTurnClockwiseHost();
+      }
+
+      broadcastPartyState();
+      runHostFuseLoop();
+      scheduleBotTurnIfNeeded();
+    }
+
+    function runHostFuseLoop() {
+      cleanupPartyTimers();
+      party.fuseTimer = setInterval(() => {
+        if (!party.active || party.winnerName) return;
+        party.fuseLeft -= 0.5;
+        if (party.fuseLeft <= 5 && party.fuseLeft > 0) playTickSound(true);
+        if (party.fuseLeft <= 0) {
+          handleFlaskExplosionHost();
+        } else {
+          broadcastPartyState();
+        }
+      }, 500);
+    }
+
+    function advanceTurnClockwiseHost() {
+      const total = party.players.length;
+      for (let step = 1; step <= total; step++) {
+        const nextIdx = (party.turnIndex + step) % total;
+        if (party.players[nextIdx].lives > 0) {
+          party.turnIndex = nextIdx;
+          return;
+        }
+      }
+    }
+
+    function processPartyAnswerOnHost(playerId, raw, replyFn) {
+      if (!party.active || party.winnerName) return;
+      const currentPlayer = party.players[party.turnIndex];
+      if (!currentPlayer || currentPlayer.id !== playerId) return;
+
+      const match = evaluateAnswer(party.currentPrompt, raw);
+      if (!match) {
+        const err = { type: "reject", reason: `"${raw}" doesn't match "${party.currentPrompt.q}"!` };
+        if (playerId === party.myId) showPartyReject(err.reason);
+        else if (replyFn) replyFn(err);
+        else if (party.bc) party.bc.postMessage({ target: playerId, payload: err });
+        return;
+      }
+
+      const normCanon = normalizeText(match.canonical);
+      if (party.usedAnswers.some(a => normalizeText(a) === normCanon)) {
+        const err = { type: "reject", reason: `"${match.canonical}" was already used this round!` };
+        if (playerId === party.myId) showPartyReject(err.reason);
+        else if (replyFn) replyFn(err);
+        else if (party.bc) party.bc.postMessage({ target: playerId, payload: err });
+        return;
+      }
+
+      // Valid pass clockwise!
+      party.usedAnswers.push(match.canonical);
+      currentPlayer.lastAnswer = match.canonical;
+      playTone(680, 0.1, "triangle", 0.11);
+
+      // Puffer Party rule: if < 7 seconds left when passed, bump back to 7s
+      if (party.fuseLeft < 7) party.fuseLeft = 7;
+
+      advanceTurnClockwiseHost();
+      broadcastPartyState();
+      scheduleBotTurnIfNeeded();
+    }
+
+    function scheduleBotTurnIfNeeded() {
+      if (party.botTimer) clearTimeout(party.botTimer);
+      if (!party.isHost || !party.active || party.winnerName) return;
+      const current = party.players[party.turnIndex];
+      if (!current || !current.isBot) return;
+
+      const thinkMs = 1500 + Math.random() * 2400;
+      party.botTimer = setTimeout(() => {
+        if (!party.active || party.winnerName) return;
+        const p = party.currentPrompt;
+        const allValid = [
+          ...(p.tiers.plankton || []),
+          ...(p.tiers.tooclever || []),
+          ...(p.tiers.schooler || []),
+          ...(p.tiers.rare || []),
+          ...(p.tiers.deepcut || []),
+          ...(p.tiers.krillion || [])
+        ].filter(ans => !party.usedAnswers.some(u => normalizeText(u) === normalizeText(ans)));
+
+        if (allValid.length > 0) {
+          const pick = allValid[Math.floor(Math.random() * Math.min(allValid.length, 10))];
+          processPartyAnswerOnHost(current.id, pick);
+        }
+      }, thinkMs);
+    }
+
+    function handleFlaskExplosionHost() {
+      cleanupPartyTimers();
+      playExplosionSound();
+      const victim = party.players[party.turnIndex];
+      if (victim) {
+        victim.lives = Math.max(0, victim.lives - 1);
+        party.explodedMsg = `💥 BOOM! ${victim.name} was holding the flask! (${victim.lives} lives left)`;
+      }
+
+      const alive = party.players.filter(p => p.lives > 0);
+      if (alive.length <= 1) {
+        party.winnerName = alive[0] ? alive[0].name : "Nobody";
+        party.active = false;
+        broadcastPartyState();
+        return;
+      }
+
+      advanceTurnClockwiseHost();
+      broadcastPartyState();
+      setTimeout(() => {
+        if (party.isHost && !party.winnerName) startNewPartyRound();
+      }, 2400);
+    }
+
+    function applyPartyStateToUI(st) {
+      party.players = st.players;
+      renderLobbyPlayers();
+
+      if (!st.active && !st.winnerName) {
+        document.getElementById("partyLobbyView").style.display = "grid";
+        document.getElementById("partyGameView").style.display = "none";
+        return;
+      }
+
+      document.getElementById("partyLobbyView").style.display = "none";
+      document.getElementById("partyGameView").style.display = "block";
+
+      if (st.currentPrompt) {
+        document.getElementById("partyPromptText").textContent = st.currentPrompt.q;
+      }
+
+      document.getElementById("partyUsedChips").innerHTML = st.usedAnswers.length
+        ? st.usedAnswers.map(a => `<span class="used-chip">${a}</span>`).join("")
+        : `<span style="font-size:0.78rem; color:var(--muted);">No answers yet — start the clockwise chain!</span>`;
+
+      // Render circular clockwise seats
+      const arena = document.getElementById("labArena");
+      arena.querySelectorAll(".seat-node").forEach(n => n.remove());
+
+      const n = st.players.length;
+      st.players.forEach((p, i) => {
+        // Clockwise starting at 12 o'clock (-PI/2)
+        const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        const xPct = 50 + 36 * Math.cos(angle);
+        const yPct = 50 + 36 * Math.sin(angle);
+
+        const seat = document.createElement("div");
+        const isCurrent = i === st.turnIndex && st.active && !st.winnerName;
+        seat.className = "seat-node" + (isCurrent ? " active-turn" : "") + (p.lives <= 0 ? " eliminated" : "");
+        seat.style.left = xPct + "%";
+        seat.style.top = yPct + "%";
+
+        const hearts = p.lives > 0 ? "🧪".repeat(p.lives) : "💀 Out";
+        seat.innerHTML = `
+          <div class="seat-name">[${p.elementSym}] ${p.name}${p.id === party.myId ? " ★" : ""}</div>
+          <div class="seat-lives">${hearts}</div>
+          <div class="seat-last">${p.lastAnswer ? "✓ " + p.lastAnswer : (isCurrent ? "Holding flask!" : "")}</div>
+        `;
+        arena.appendChild(seat);
+      });
+
+      // Center Flask state
+      const flask = document.getElementById("centerFlask");
+      const statusLabel = document.getElementById("flaskStatusLabel");
+      flask.className = "flask-bomber";
+
+      if (st.explodedMsg) {
+        flask.textContent = "💥";
+        flask.classList.add("exploded");
+        statusLabel.style.color = "var(--danger)";
+        statusLabel.textContent = st.explodedMsg;
+      } else if (st.winnerName) {
+        flask.textContent = "🏆";
+        statusLabel.style.color = "var(--gold)";
+        statusLabel.textContent = `${st.winnerName} survived the lab!`;
+      } else {
+        flask.textContent = "⚗️";
+        if (st.fuseUrgent || st.fusePct < 0.3) {
+          flask.classList.add("critical");
+          statusLabel.style.color = "var(--danger)";
+          statusLabel.textContent = "CRITICAL PRESSURE! PASS IT!";
+        } else if (st.fusePct < 0.6) {
+          flask.classList.add("warning");
+          statusLabel.style.color = "var(--warn)";
+          statusLabel.textContent = "Heating up fast...";
+        } else {
+          statusLabel.style.color = "var(--accent)";
+          statusLabel.textContent = "Reaction bubbling...";
+        }
+      }
+
+      // Turn controls
+      const currentPlayer = st.players[st.turnIndex];
+      const isMyTurn = Boolean(st.active && !st.explodedMsg && !st.winnerName && currentPlayer && currentPlayer.id === party.myId);
+      const inp = document.getElementById("partyInput");
+      const btn = document.getElementById("partySubmitBtn");
+
+      document.getElementById("partyTurnStatus").textContent = st.winnerName
+        ? `Winner: ${st.winnerName}`
+        : isMyTurn
+          ? "🔥 YOUR TURN — TYPE AN ANSWER!"
+          : `Waiting on ${currentPlayer ? currentPlayer.name : "..."}`;
+
+      inp.disabled = !isMyTurn;
+      btn.disabled = !isMyTurn;
+      if (isMyTurn) {
+        inp.placeholder = "Type a chemistry answer & hit Enter!";
+        if (document.activeElement !== inp) inp.focus();
+      } else {
+        inp.placeholder = currentPlayer ? `${currentPlayer.name}'s turn...` : "Wait...";
+        inp.value = "";
+      }
+
+      const winBanner = document.getElementById("partyWinnerBanner");
+      if (st.winnerName) {
+        winBanner.style.display = "block";
+        document.getElementById("partyWinnerText").textContent = `🏆 ${st.winnerName} wins Exploding Laboratory!`;
+        document.getElementById("partyRematchBtn").style.display = party.isHost ? "inline-block" : "none";
+      } else {
+        winBanner.style.display = "none";
+      }
+    }
+
+    function submitPartyAnswer(e) {
+      e.preventDefault();
+      const inp = document.getElementById("partyInput");
+      const raw = inp.value.trim();
+      if (!raw) return;
+      document.getElementById("partyFeedback").textContent = "";
+      sendToHost({ type: "answer", playerId: party.myId, raw });
+    }
+
+    function showPartyReject(reason) {
+      playRejectSound();
+      const inp = document.getElementById("partyInput");
+      inp.classList.remove("shake");
+      void inp.offsetWidth;
+      inp.classList.add("shake");
+      const fb = document.getElementById("partyFeedback");
+      fb.style.color = "var(--danger)";
+      fb.textContent = reason;
+      inp.select();
+    }
+
+    function backToLobby() {
+      if (party.isHost) {
+        party.active = false;
+        party.winnerName = null;
+        broadcastPartyState();
+      } else {
+        document.getElementById("partyLobbyView").style.display = "grid";
+        document.getElementById("partyGameView").style.display = "none";
+      }
+    }
+
+    // =========================================================================
+    // 9. DEVELOPER QUESTION EDITOR
+    // =========================================================================
+    let selectedDevId = null;
+
+    function openDevModal() {
+      document.getElementById("devModal").classList.add("open");
+      if (!selectedDevId && questionBank.length > 0) selectedDevId = questionBank[0].id;
+      renderDevList();
+      loadSelectedIntoDevForm();
+    }
+
+    function closeDevModal() {
+      document.getElementById("devModal").classList.remove("open");
+    }
+
+    function renderDevList() {
+      const search = (document.getElementById("devSearchInput").value || "").toLowerCase();
+      const container = document.getElementById("devPromptList");
+      const filtered = questionBank.filter(item => item.q.toLowerCase().includes(search));
+      container.innerHTML = filtered.map(item => `
+        <button class="q-item-btn ${item.id === selectedDevId ? "selected" : ""}" onclick="selectDevPrompt('${item.id}')">
+          ${item.q}
+        </button>
+      `).join("") || `<div style="color:var(--muted); font-size:0.84rem; padding:10px;">No prompts found.</div>`;
+    }
+
+    function selectDevPrompt(id) {
+      selectedDevId = id;
+      renderDevList();
+      loadSelectedIntoDevForm();
+    }
+
+    function loadSelectedIntoDevForm() {
+      const item = questionBank.find(x => x.id === selectedDevId);
+      if (!item) return;
+      document.getElementById("devFormTitle").textContent = "Editing: " + item.id;
+      document.getElementById("editPromptText").value = item.q;
+      document.getElementById("editTierPlankton").value = (item.tiers.plankton || []).join(", ");
+      document.getElementById("editTierTooClever").value = (item.tiers.tooclever || []).join(", ");
+      document.getElementById("editTierSchooler").value = (item.tiers.schooler || []).join(", ");
+      document.getElementById("editTierRare").value = (item.tiers.rare || []).join(", ");
+      document.getElementById("editTierDeepCut").value = (item.tiers.deepcut || []).join(", ");
+      document.getElementById("editTierKrillion").value = (item.tiers.krillion || []).join(", ");
+      const aliasPairs = Object.entries(item.aliases || {}).map(([k, v]) => `${k}=${v}`);
+      document.getElementById("editAliases").value = aliasPairs.join(", ");
+    }
+
+    function parseCommaList(str) {
+      return str.split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function createNewDevPrompt() {
+      const newId = "custom_" + Date.now().toString(36);
+      const newObj = {
+        id: newId,
+        q: "Name a new Chemistry prompt...",
+        tiers: {
+          plankton: ["Example Common"],
+          tooclever: [],
+          schooler: [],
+          rare: [],
+          deepcut: [],
+          krillion: ["Example Ultra-Rare"]
+        },
+        aliases: {}
+      };
+      questionBank.unshift(newObj);
+      selectedDevId = newId;
+      saveQuestionBank();
+      renderDevList();
+      loadSelectedIntoDevForm();
+      document.getElementById("editPromptText").focus();
+      document.getElementById("editPromptText").select();
+    }
+
+    function saveDevPrompt() {
+      const item = questionBank.find(x => x.id === selectedDevId);
+      if (!item) return;
+      const qText = document.getElementById("editPromptText").value.trim();
+      if (!qText) { showToast("Prompt text cannot be empty!"); return; }
+
+      item.q = qText;
+      item.tiers = {
+        plankton: parseCommaList(document.getElementById("editTierPlankton").value),
+        tooclever: parseCommaList(document.getElementById("editTierTooClever").value),
+        schooler: parseCommaList(document.getElementById("editTierSchooler").value),
+        rare: parseCommaList(document.getElementById("editTierRare").value),
+        deepcut: parseCommaList(document.getElementById("editTierDeepCut").value),
+        krillion: parseCommaList(document.getElementById("editTierKrillion").value)
+      };
+
+      const aliasesObj = {};
+      parseCommaList(document.getElementById("editAliases").value).forEach(pair => {
+        const [k, v] = pair.split("=").map(s => s.trim());
+        if (k && v) aliasesObj[k] = v;
+      });
+      item.aliases = aliasesObj;
+
+      saveQuestionBank();
+      renderDevList();
+      showToast("✅ Saved prompt to ChemKrillion bank!");
+    }
+
+    function deleteSelectedDevPrompt() {
+      if (questionBank.length <= 1) {
+        showToast("Keep at least 1 prompt in the bank.");
+        return;
+      }
+      questionBank = questionBank.filter(x => x.id !== selectedDevId);
+      selectedDevId = questionBank[0]?.id || null;
+      saveQuestionBank();
+      renderDevList();
+      loadSelectedIntoDevForm();
+      showToast("Deleted prompt.");
+    }
+
+    function exportBankJson() {
+      const blob = new Blob([JSON.stringify(questionBank, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "chemkrillion-questions.json";
+      a.click();
+    }
+
+    function triggerImportJson() {
+      document.getElementById("importJsonFile").click();
+    }
+
+    function handleImportJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported) || !imported[0]?.q || !imported[0]?.tiers) {
+            throw new Error("Invalid format");
+          }
+          questionBank = imported;
+          selectedDevId = questionBank[0].id;
+          saveQuestionBank();
+          renderDevList();
+          loadSelectedIntoDevForm();
+          showToast(`Imported ${imported.length} Chemistry prompts!`);
+        } catch (err) {
+          showToast("Invalid JSON question bank file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetQuestionBank() {
+      if (!confirm("Reset all questions back to the default 30 Chemistry prompts?")) return;
+      questionBank = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      selectedDevId = questionBank[0].id;
+      saveQuestionBank();
+      renderDevList();
+      loadSelectedIntoDevForm();
+      showToast("Question bank reset to defaults.");
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION & INVITE LINK AUTO-JOIN DETECTION
+    // =========================================================================
+    (function init() {
+      renderBackgroundArt();
+      document.getElementById("homeElementPreview").innerHTML = renderElementTile(homeDiverElement);
+      updateHomeStats();
+
+      // Auto-open Exploding Laboratory join prompt if opened via ?room=LAB-XXXX invite link
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get("room");
+      if (roomParam) {
+        openPartyLobby();
+        document.getElementById("joinCodeInput").value = roomParam;
+        showToast(`Invite detected for room ${roomParam}! Enter your name & click Join.`);
+      }
+    })();
+  </script>
+</body>
+</html>
